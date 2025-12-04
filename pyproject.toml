@@ -7,3 +7,8 @@ requires-python = ">=3.11"
 dependencies = [
     "requests>=2.32.5",
 ]
+
+[dependency-groups]
+tests = [
+    "pytest>=9.0.1",
+]
