@@ -50,18 +50,18 @@ def get_paginated(url: str,
                   ) -> Generator[tuple[JSON, int, int, int, int], None, None]:
     """Read all records from a paginated endpoint
 
-    :param url: url of the paginated endpoint, e.g., `https://.../records/p/`.
+    :param url: URL of the paginated endpoint, e.g., `https://.../records/p/`
     :param token: [optional] if str: token to authenticate against the endpoint,
            if None: no token will be sent to the endpoint
-    :param first_page: [optional]: first page to return (default: 1),
-    :param page_size: [optional]: size of pages (default: 100),
-    :param last_page: [optional]: last page to return (default: None (return all pages)),
+    :param first_page: [optional] first page to return (default: 1)
+    :param page_size: [optional] size of pages (default: 100)
+    :param last_page: [optional] last page to return (default: None (return all pages))
     :param parameters: [optional] parameters to pass to the endpoint, the
-           parameter `page` is set automatically in this function.
+           parameter `page` is set automatically in this function
 
     :return: a Generator yielding tuples containing the current record, the
              current page number, the total number of pages, the size of the pages,
-             and total number of records.
+             and total number of records
     """
     if last_page and last_page < first_page:
         logger.warning('last_page (%d) < first_page (%d)', last_page, first_page)
@@ -89,11 +89,12 @@ def get(url: str,
         ) -> JSON:
     """Read JSON object from a non-paginated endpoint
 
-    :param url: url of the endpoint, e.g., `https://.../records/`.
+    :param url: URL of the endpoint, e.g., `https://.../records/`.
     :param token: [optional] if str: token to authenticate against the endpoint,
-           if None: no token will be sent to the endpoint.
-    :param parameters: [optional] parameters to pass to the endpoint.
-    :return: JSON object.
+           if None: no token will be sent to the endpoint
+    :param parameters: [optional] parameters to pass to the endpoint
+
+    :return: JSON object
     """
     return _get_from_url(url, token, parameters)
 
@@ -114,9 +115,9 @@ def collection_read_record_with_pid(service_url: str,
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
     :param pid: the PID of the record that should be retrieved
-    :param format: str: the format in which the result record should be returned,
-           either `json` or `ttl`.
-    :param token: str: [optional] if set, a token to authenticate against
+    :param format: the format in which the result record should be returned,
+           either `json` or `ttl`
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
 
     :return: The record, if it exists, None otherwise.
@@ -141,10 +142,11 @@ def collection_read_records(service_url: str,
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param matching: str: [optional]
-    :param format: str: the format in which the result records should be returned,
+    :param matching: [optional] return only records that have a matching value
+           (string comparison with `%` as wildcard)
+    :param format: the format in which the result records should be returned,
            either `json` or `ttl` (default: `json`)
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint.
     :param page: int: the first page that should be returned (default: 1)
     :param size: int: the number of records in an individual pages (default: 100)
@@ -183,10 +185,11 @@ def collection_read_records_of_class(
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
     :param class_name: the name of the class whose instances should be returned
-    :param matching: str: [optional]
-    :param format: str: the format in which the result records should be returned,
+    :param matching: [optional] return only records that have a matching value
+           (string comparison with `%` as wildcard)
+    :param format: the format in which the result records should be returned,
            either `json` or `ttl` (default: `json`)
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint.
     :param page: int: the first page that should be returned (default: 1)
     :param size: int: the number of records in an individual pages (default: 100)
@@ -223,9 +226,9 @@ def collection_write_record(
     :param collection: the name of the collection
     :param class_name: the class of the record given in `record`
     :param record: dict | str: the record that should be written
-    :param format: str: the format of `record`, either `json` or `ttl`
+    :param format: the format of `record`, either `json` or `ttl`
            (default: `json`)
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            The token must have write access to incoming area in the collection
 
@@ -258,9 +261,9 @@ def collection_validate_record(
     :param collection: the name of the collection
     :param class_name: the class of the record given in `record`
     :param record: dict | str: the record that should be validated
-    :param format: str: the format of `record`, either `json` or `ttl`
+    :param format: the format of `record`, either `json` or `ttl`
            (default: `json`)
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            The token must have write access to incoming area in the collection
 
@@ -286,7 +289,7 @@ def collection_delete_record(
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
     :param pid: the PID of the record that should be deleted
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
 
     :return: True if the record was deleted, False otherwise
@@ -311,7 +314,7 @@ def curated_read_record_with_pid(service_url: str,
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
     :param pid: the PID of the record that should be retrieved
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint. A
            token must have curator-rights
 
@@ -339,8 +342,9 @@ def curated_read_records(service_url: str,
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param matching: str: [optional]
-    :param token: str: [optional] if set, a token to authenticate against
+    :param matching: [optional] return only records that have a matching value
+           (string comparison with `%` as wildcard)
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint. A
            token must have curator-rights
     :param page: int: the first page that should be returned (default: 1)
@@ -380,8 +384,9 @@ def curated_read_records_of_class(
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
     :param class_name: the name of the class whose instances should be returned
-    :param matching: str: [optional]
-    :param token: str: [optional] if set, a token to authenticate against
+    :param matching: [optional] return only records that have a matching value
+           (string comparison with `%` as wildcard)
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint. A
            token must have curator-rights for the collection
     :param page: int: the first page that should be returned (default: 1)
@@ -420,7 +425,7 @@ def curated_write_record(
     :param collection: the name of the collection
     :param class_name: the class of the record given in `record`
     :param record: dict: the record that should be written
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            A given token must have curator-rights for the collection
 
@@ -444,7 +449,7 @@ def curated_delete_record(
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
     :param pid: the PID of the record that should be deleted
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            A given token must have curator-rights for the collection
     :return: True if the record was deleted, False otherwise
@@ -464,7 +469,7 @@ def incoming_read_labels(service_url: str,
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            A given token must have curator-rights for the collection
 
@@ -489,9 +494,9 @@ def incoming_read_record_with_pid(service_url: str,
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param label: str: the label of the incoming area in the collection
+    :param label: the label of the incoming area in the collection
     :param pid: the PID of the record that should be retrieved
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint. A
            token must have curator-rights
 
@@ -520,9 +525,10 @@ def incoming_read_records(service_url: str,
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param label: str: the label of the incoming area in the collection
-    :param matching: str: [optional]
-    :param token: str: [optional] if set, a token to authenticate against
+    :param label: the label of the incoming area in the collection
+    :param matching: [optional] return only records that have a matching value
+           (string comparison with `%` as wildcard)
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint. A
            token must have curator-rights for the collection
     :param page: int: the first page that should be returned (default: 1)
@@ -562,10 +568,11 @@ def incoming_read_records_of_class(
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param label: str: the label of the incoming area in the collection
+    :param label: the label of the incoming area in the collection
     :param class_name: the name of the class whose instances should be returned
-    :param matching: str: [optional]
-    :param token: str: [optional] if set, a token to authenticate against
+    :param matching: [optional] return only records that have a matching value
+           (string comparison with `%` as wildcard)
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint. A
            token must have curator-rights for the collection
     :param page: int: the first page that should be returned (default: 1)
@@ -603,10 +610,10 @@ def incoming_write_record(
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param label: str: the label of the incoming area in the collection
+    :param label: the label of the incoming area in the collection
     :param class_name: the class of the record given in `record`
     :param record: dict: the record that should be written
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            A given token must have curator-rights for the collection
 
@@ -630,9 +637,9 @@ def incoming_delete_record(
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
-    :param label: str: the label of the incoming area in the collection
+    :param label: the label of the incoming area in the collection
     :param pid: the PID of the record that should be deleted
-    :param token: str: [optional] if set, a token to authenticate against
+    :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            A given token must have curator-rights for the collection
 
