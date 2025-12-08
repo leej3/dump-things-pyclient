@@ -1,7 +1,7 @@
 [project]
 name = "dump-things-pyclient"
 version = "0.1.0"
-description = "Add your description here"
+description = "A client library and some CLI command for dump-things-services"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -12,3 +12,8 @@ dependencies = [
 tests = [
     "pytest>=9.0.1",
 ]
+
+[project.scripts]
+auto-curate = "dump_things_pyclient.commands.auto_curate:main"
+read-pages = "dump_things_pyclient.commands.read_pages:main"
+get-records = "dump_things_pyclient.commands.get_records:main"
