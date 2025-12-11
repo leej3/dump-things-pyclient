@@ -21,3 +21,4 @@ tests = [
 auto-curate = "dump_things_pyclient.commands.auto_curate:main"
 read-pages = "dump_things_pyclient.commands.read_pages:main"
 get-records = "dump_things_pyclient.commands.get_records:main"
+json2ttl = "dump_things_pyclient.commands.json2ttl:main"
