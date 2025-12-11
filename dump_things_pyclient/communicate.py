@@ -236,11 +236,12 @@ def collection_write_record(
             than one record due to inlined-relations extraction. The individual
             records might have annotations added
     """
+    _check_format_value(format)
     return _post_to_url(
         url=_build_url(service_url, collection, f'record/{class_name}'),
         token=token,
-        json=record,
-        params={'format': format})
+        params={'format': format},
+        **(dict(json=record) if format == 'json' else dict(data=record)))
 
 
 def collection_validate_record(
@@ -269,12 +270,12 @@ def collection_validate_record(
 
     :return: True
     """
-    service_url = f'{service_url[:-1]}' if service_url.endswith('/') else service_url
+    _check_format_value(format)
     return _post_to_url(
         url=_build_url(service_url, collection, f'validate/{class_name}'),
         token=token,
-        json=record,
-        params={'format': format})
+        params={'format': format},
+        **(dict(json=record) if format == 'json' else dict(data=record)))
 
 
 def collection_delete_record(
@@ -660,10 +661,10 @@ def _get_from_url(url: str,
 
 def _post_to_url(url: str,
                  token: str | None,
-                 json: JSON,
                  params: dict[str, str] | None = None,
+                 **kwargs,
                  ) -> JSON:
-    return _do_request(requests.post, url, token, params, json=json)
+    return _do_request(requests.post, url, token, params, **kwargs)
 
 
 def _delete_url(url: str,
@@ -717,3 +718,8 @@ def _get_page(url_base: str,
     parameters['page'] = first_page
     parameters['size'] = page_size
     return _get_from_url(url_base, token, parameters)
+
+
+def _check_format_value(format: str) -> None:
+    if format not in ('json', 'ttl'):
+        raise ValueError('Format must be either "json" or "ttl"')
