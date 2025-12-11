@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from itertools import count
 from typing import (
     Callable,
@@ -97,6 +98,26 @@ def get(url: str,
     :return: JSON object
     """
     return _get_from_url(url, token, parameters)
+
+
+def collection_get_classes(service_url: str,
+                           collection: str,
+                           ) -> Generator[str, None, None]:
+    """Read classes that are supported by the collection
+
+    :param service_url: the base URL of the service, i.e., the URL up to
+           `/<collection>/...` or `/server`
+    :param collection: the name of the collection
+
+    :return: a generator yielding names of the supported classes
+    """
+    service_url = f'{service_url[:-1]}' if service_url.endswith('/') else service_url
+    matcher = re.compile(f'/{collection}/record/([A-Z][_a-zA-Z0-9]*)$')
+    open_api_spec = _get_from_url(service_url + '/openapi.json', None)
+    for path in open_api_spec['paths']:
+        match = matcher.match(path)
+        if match:
+            yield match.group(1)
 
 
 def collection_read_record_with_pid(service_url: str,
