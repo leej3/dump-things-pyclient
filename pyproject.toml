@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "A client library and some CLI command for dump-things-services"
 readme = "README.md"
 requires-python = ">=3.11"
+authors = [
+    {name="Christian Mönch", email="christian.moench@web.de"},
+]
 dependencies = [
+    "dump-things-service>=5.3.0",
     "requests>=2.32.5",
 ]
 
@@ -17,3 +21,4 @@ tests = [
 auto-curate = "dump_things_pyclient.commands.auto_curate:main"
 read-pages = "dump_things_pyclient.commands.read_pages:main"
 get-records = "dump_things_pyclient.commands.get_records:main"
+json2ttl = "dump_things_pyclient.commands.json2ttl:main"
