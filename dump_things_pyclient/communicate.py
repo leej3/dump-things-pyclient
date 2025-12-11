@@ -105,6 +105,9 @@ def collection_get_classes(service_url: str,
                            ) -> Generator[str, None, None]:
     """Read classes that are supported by the collection
 
+    Get the name of the classes that are known in the collection. If the
+    collection does not exist on the server, no class names are returned.
+
     :param service_url: the base URL of the service, i.e., the URL up to
            `/<collection>/...` or `/server`
     :param collection: the name of the collection
