@@ -19,6 +19,7 @@ __all__ = [
     'JSON',
     'get_paginated',
     'get',
+    'collection_get_classes',
     'collection_delete_record',
     'collection_read_records',
     'collection_read_records_of_class',
