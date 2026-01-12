@@ -48,6 +48,7 @@ def _main():
 
     result = get_paginated(
         url=arguments.url,
+        token=token,
         first_page=arguments.first_page,
         page_size=arguments.page_size,
         last_page=arguments.last_page,
