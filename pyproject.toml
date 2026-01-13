@@ -8,11 +8,13 @@ authors = [
     {name="Christian Mönch", email="christian.moench@web.de"},
 ]
 dependencies = [
-    "dump-things-service>=5.3.0",
     "requests>=2.32.5",
 ]
 
-[dependency-groups]
+[project.optional-dependencies]
+ttl = [
+    "dump-things-service>=5.3.0",
+]
 tests = [
     "pytest>=9.0.1",
 ]

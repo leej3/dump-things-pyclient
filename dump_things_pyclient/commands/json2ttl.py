@@ -5,10 +5,17 @@ import json
 import re
 import sys
 
-from dump_things_service.converter import (
-    Format,
-    FormatConverter,
-)
+# The try-except clause is required because marking scripts as optional does
+# not work. That means, even scripts marked as optional are always installed
+# (see <https://stackoverflow.com/questions/77501716/pyproject-toml-setuptools-how-can-i-specify-optional-scripts-and-modules>)
+try:
+    from dump_things_service.converter import (
+        Format,
+        FormatConverter,
+    )
+except ImportError:
+    print(f"Please install 'dump-things-pyclient[ttl]' to use this command.")
+    sys.exit(0)
 
 
 description = f"""Read JSON records from stdin and convert them to TTL
