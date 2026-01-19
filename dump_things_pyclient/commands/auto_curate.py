@@ -85,6 +85,11 @@ def _main():
         action='append',
         help='if provided, process only records that match the given PIDs. NOTE: matching does not involve CURIE-resolution!',
     )
+    argument_parser.add_argument(
+        '-d', '--dry-run',
+        action='store_true',
+        help='if provided, do not alter any data, instead print what would be done',
+    )
     arguments = argument_parser.parse_args()
 
     curator_token = os.environ.get(token_name)
@@ -167,6 +172,11 @@ def _main():
                     f'WARNING: ignoring record with pid {record["pid"]}, `schema_type` attribute is missing.',
                     file=sys.stderr,
                     flush=True)
+                continue
+
+            if arguments.dry_run:
+                print(f'WRITE record "{record["pid"]}" of class "{class_name}" to "{destination_collection}@{destination_url}"')
+                print(f'DELETE record "{record["pid"]}" from inbox "{label}" of "{arguments.collection}@{arguments.service_url}"')
                 continue
 
             # Store record in destination collection
