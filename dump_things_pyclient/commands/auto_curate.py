@@ -65,6 +65,12 @@ def _main():
         help='exclude an inbox on the source collection (repeatable)',
     )
     argument_parser.add_argument(
+        '-i', '--include',
+        action='append',
+        default=[],
+        help='process only the given inbox, all other inboxes are ignored  (repeatable, -e/--exclude is applied after inclusion)',
+    )
+    argument_parser.add_argument(
         '-l', '--list-labels',
         action='store_true',
         help='list the inbox labels of the given source collection, do not perform any curation',
@@ -78,6 +84,11 @@ def _main():
         '-p', '--pid',
         action='append',
         help='if provided, process only records that match the given PIDs. NOTE: matching does not involve CURIE-resolution!',
+    )
+    argument_parser.add_argument(
+        '-d', '--dry-run',
+        action='store_true',
+        help='if provided, do not alter any data, instead print what would be done',
     )
     arguments = argument_parser.parse_args()
 
@@ -106,6 +117,10 @@ def _main():
                  service_url=arguments.service_url,
                  collection=arguments.collection,
                  token=curator_token):
+
+        if arguments.include and label not in arguments.include:
+            logger.debug('ignoring non-included incoming label: %s', label)
+            continue
 
         if label in arguments.exclude:
             logger.debug('ignoring excluded incoming label: %s', label)
@@ -141,7 +156,7 @@ def _main():
             # `record_dir+stl`, or `sqlite+stl`.
             try:
                 class_name = re.search('([_A-Za-z0-9]*$)', record['schema_type']).group(0)
-            except IndexError:
+            except (IndexError, KeyError):
                 global stl_info
                 if not stl_info:
                     print(
@@ -157,6 +172,11 @@ def _main():
                     f'WARNING: ignoring record with pid {record["pid"]}, `schema_type` attribute is missing.',
                     file=sys.stderr,
                     flush=True)
+                continue
+
+            if arguments.dry_run:
+                print(f'WRITE record "{record["pid"]}" of class "{class_name}" to "{destination_collection}@{destination_url}"')
+                print(f'DELETE record "{record["pid"]}" from inbox "{label}" of "{arguments.collection}@{arguments.service_url}"')
                 continue
 
             # Store record in destination collection
