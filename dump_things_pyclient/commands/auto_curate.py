@@ -151,7 +151,7 @@ def _main():
             # `record_dir+stl`, or `sqlite+stl`.
             try:
                 class_name = re.search('([_A-Za-z0-9]*$)', record['schema_type']).group(0)
-            except IndexError:
+            except (IndexError, KeyError):
                 global stl_info
                 if not stl_info:
                     print(
