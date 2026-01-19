@@ -65,6 +65,12 @@ def _main():
         help='exclude an inbox on the source collection (repeatable)',
     )
     argument_parser.add_argument(
+        '-i', '--include',
+        action='append',
+        default=[],
+        help='process only the given inbox, all other inboxes are ignored  (repeatable, -e/--exclude is applied after inclusion)',
+    )
+    argument_parser.add_argument(
         '-l', '--list-labels',
         action='store_true',
         help='list the inbox labels of the given source collection, do not perform any curation',
@@ -106,6 +112,10 @@ def _main():
                  service_url=arguments.service_url,
                  collection=arguments.collection,
                  token=curator_token):
+
+        if arguments.include and label not in arguments.include:
+            logger.debug('ignoring non-included incoming label: %s', label)
+            continue
 
         if label in arguments.exclude:
             logger.debug('ignoring excluded incoming label: %s', label)
