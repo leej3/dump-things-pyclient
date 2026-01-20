@@ -8,6 +8,7 @@ authors = [
     {name="Christian Mönch", email="christian.moench@web.de"},
 ]
 dependencies = [
+    "click>=8.3.1",
     "requests>=2.32.5",
 ]
 
