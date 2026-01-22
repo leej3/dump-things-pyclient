@@ -25,9 +25,8 @@ logger = logging.getLogger('post-records')
     metavar='COLLECTION',
 )
 @click.argument(
-    'class',
+    'cls',
     metavar='CLASS',
-    name='cls',
 )
 @click.option(
     '--curated',
@@ -42,8 +41,11 @@ def cli(
         cls,
         curated,
 ):
-    """Read records in JSON-lines format from standard input and store them in
-    the collection COLLECTION on the service SERVICE_URL.
+    """Read records of class CLASS from standard input and store them in
+    the collection COLLECTION on the service SERVICE_URL. Records should be
+    provided in JSON-lines format. Note: all records are assumed to be of class
+    CLASS. To submit records of multiple classes, the subcommand has to be
+    invoked multiple times, once for each class.
 
     If the `--curated`-option is provided, the records will be stored directly
     in the curated area of the collection without any alterations, i.e, no
