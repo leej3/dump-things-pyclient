@@ -1,0 +1,93 @@
+import json
+
+import click
+
+from ...communicate import (
+    HTTPError,
+    incoming_delete_record,
+    incoming_read_records,
+)
+
+
+subcommand_name = 'clean-incoming'
+
+
+@click.command(short_help='List inboxes of a dump-things collection')
+@click.pass_obj
+@click.argument(
+    'service_url',
+    metavar='SERVICE_URL',
+)
+@click.argument(
+    'collection',
+    metavar='COLLECTION',
+)
+@click.argument(
+    'inbox_label',
+    metavar='INBOX_LABEL',
+)
+@click.option(
+    '--list-only', '-l',
+    default=False,
+    is_flag=True,
+    help='only list records in the inbox, do not remove them',
+)
+def cli(
+        obj,
+        service_url,
+        collection,
+        inbox_label,
+        list_only,
+):
+    """Remove all records from an incoming areas of a collection on a dump-things-service
+
+    This command removes all records from the inbox with label INBOX_LABEL in
+    the collection COLLECTION on the dump-things service given by SERVICE_URL.
+
+    A token with curator rights has to be provided.
+    """
+    try:
+        return clean_incoming(
+            obj,
+            service_url,
+            collection,
+            inbox_label,
+            list_only,
+        )
+    except HTTPError as e:
+        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
+    return 1
+
+
+def clean_incoming(
+        obj,
+        service_url,
+        collection,
+        inbox_label,
+        list_only,
+):
+    token = obj
+    if token is None:
+        click.echo('ERROR: token not provided', err=True)
+        return 1
+
+    for record, _, _, _, _ in incoming_read_records(
+            service_url=service_url,
+            collection=collection,
+            label=inbox_label,
+            token=token,
+    ):
+        if list_only:
+            click.echo(json.dumps(record, ensure_ascii=False))
+            continue
+
+        # Delete record from incoming area
+        incoming_delete_record(
+            service_url=service_url,
+            collection=collection,
+            label=inbox_label,
+            pid=record['pid'],
+            token=token,
+
+        )
+    return 0
