@@ -12,7 +12,7 @@ from ...communicate import (
 subcommand_name = 'clean-incoming'
 
 
-@click.command(short_help='List inboxes of a dump-things collection')
+@click.command(short_help='Remove records from an inbox of a dump-things collection')
 @click.pass_obj
 @click.argument(
     'service_url',
