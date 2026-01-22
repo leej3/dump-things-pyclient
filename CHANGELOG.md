@@ -3,7 +3,8 @@
 ## New features
 
 - Add `dtc`-command. `dtc` replaces `auto-curate`, `get-records`, `post-records`,
-  and `read-pages` which are now subcommands of `dtc`.
+  and `read-pages` which are now subcommands of `dtc`. It provides the new
+  subcommands `list-incoming` and `clean-incoming`.
 
 
 # 0.1.4 (2026-01-19)

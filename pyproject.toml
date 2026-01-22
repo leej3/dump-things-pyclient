@@ -1,7 +1,7 @@
 [project]
 name = "dump-things-pyclient"
-version = "0.1.4"
-description = "A client library and some CLI command for dump-things-services"
+version = "0.2.0"
+description = "A client library and CLI commands for dump-things-services"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
