@@ -21,8 +21,5 @@ tests = [
 ]
 
 [project.scripts]
-auto-curate = "dump_things_pyclient.commands.auto_curate:main"
-read-pages = "dump_things_pyclient.commands.read_pages:main"
-get-records = "dump_things_pyclient.commands.get_records:main"
+dtc = "dump_things_pyclient.commands.dtc:cli"
 json2ttl = "dump_things_pyclient.commands.json2ttl:main"
-post-records = "dump_things_pyclient.commands.post_records:main"
