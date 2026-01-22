@@ -1,3 +1,11 @@
+# 0.2.0 (2026-01-19)
+
+## New features
+
+- Add `dtc`-command. `dtc` replaces `auto-curate`, `get-records`, `post-records`,
+  and `read-pages` which are now subcommands of `dtc`.
+
+
 # 0.1.4 (2026-01-19)
 
 ## New features
