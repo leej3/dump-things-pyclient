@@ -3,7 +3,7 @@ import logging
 import re
 import sys
 
-import click
+import rich_click as click
 
 from ...communicate import (
     HTTPError,

@@ -3,7 +3,7 @@ import importlib
 import pkgutil
 from pathlib import Path
 
-import click
+import rich_click as click
 
 
 dtc_plugins_dir = Path(__file__).parent / 'dtc_plugins'

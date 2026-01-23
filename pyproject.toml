@@ -10,6 +10,7 @@ authors = [
 dependencies = [
     "click>=8.3.1",
     "requests>=2.32.5",
+    "rich-click>=1.9.6",
 ]
 
 [project.optional-dependencies]
