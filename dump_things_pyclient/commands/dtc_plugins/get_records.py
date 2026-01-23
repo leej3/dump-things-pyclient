@@ -1,7 +1,7 @@
 import json
 from functools import partial
 
-import click
+import rich_click as click
 
 from ...communicate import (
     HTTPError,

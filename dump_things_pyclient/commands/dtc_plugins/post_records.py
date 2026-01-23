@@ -2,7 +2,7 @@ import json
 import logging
 import sys
 
-import click
+import rich_click as click
 
 from ...communicate import (
     HTTPError,
