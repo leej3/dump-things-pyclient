@@ -24,3 +24,9 @@ tests = [
 [project.scripts]
 dtc = "dump_things_pyclient.commands.dtc:cli"
 json2ttl = "dump_things_pyclient.commands.json2ttl:main"
+auto-curate = "dump_things_pyclient.commands.redirect:main"
+read-pages = "dump_things_pyclient.commands.redirect:main"
+get-records = "dump_things_pyclient.commands.redirect:main"
+post-records = "dump_things_pyclient.commands.redirect:main"
+list-incoming = "dump_things_pyclient.commands.redirect:main"
+clean-incoming = "dump_things_pyclient.commands.redirect:main"
