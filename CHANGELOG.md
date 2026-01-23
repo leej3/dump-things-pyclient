@@ -1,3 +1,11 @@
+# 0.2.2 (2026-01-23)
+
+## New features
+
+- Add a "redirect" command for the commands that were moved to `dtc`, which
+  informs users about the new location of the command.
+
+
 # 0.2.1 (2026-01-23)
 
 ## New features
