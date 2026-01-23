@@ -1,4 +1,11 @@
-# 0.2.0 (2026-01-19)
+# 0.2.1 (2026-01-23)
+
+## New features
+
+- Use rich-click for CLI-interface implementation.
+
+
+# 0.2.0 (2026-01-22)
 
 ## New features
 
