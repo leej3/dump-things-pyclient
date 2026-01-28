@@ -33,8 +33,6 @@ subcommand_name = 'get-records'
 )
 @click.option(
     '--class', '-C', 'cls',
-    default=False,
-    is_flag=True,
     help='only read records of this class, ignored if "--pid" is provided',
 )
 @click.option(
@@ -60,8 +58,6 @@ subcommand_name = 'get-records'
 )
 @click.option(
     '--matching', '-m',
-    default=False,
-    is_flag=True,
     help='return only records that have a matching value (use % as wildcard). Ignored if "--pid" is provided. (Note: not all endpoints and backends support matching)',
 )
 @click.option(
