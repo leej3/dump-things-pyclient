@@ -2,7 +2,8 @@
 
 ## New features
 
-- Add a "delete-record" subcommand to `dtc`.
+- Add "delete-record" subcommand to `dtc`.
+- Add "export" subcommand to `dtc`.
 
 ## Bug fixes
 
