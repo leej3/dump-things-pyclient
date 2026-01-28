@@ -50,7 +50,7 @@ subcommand_name = 'get-records'
 @click.option(
     '--incoming', '-i',
     metavar='LABEL',
-    help='read from the collection inbox with label LABEL, if LABEL is "-", return labels of all collection inboxes',
+    help='read from the collection\'s inbox with label LABEL, if LABEL is "-", return labels of all collection inboxes and exit',
 )
 @click.option(
     '--curated', '-c',
@@ -188,7 +188,7 @@ def get_records(
 
     if incoming == '-':
         result = incoming_read_labels(**kwargs)
-        print('\n'.join(
+        click.echo('\n'.join(
             map(
                 partial(json.dumps, ensure_ascii=False),
                 result)))
