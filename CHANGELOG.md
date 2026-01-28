@@ -1,3 +1,10 @@
+# 0.x.x (2026-01-23)
+
+## New features
+
+- Add a "delete-record" subcommand to `dtc`.
+
+
 # 0.2.2 (2026-01-23)
 
 ## New features
