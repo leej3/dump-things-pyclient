@@ -1,8 +1,13 @@
-# 0.x.x (2026-01-23)
+# 0.2.3 (2026-01-23)
 
 ## New features
 
 - Add a "delete-record" subcommand to `dtc`.
+
+## Bug fixes
+
+- Fix faulty -C/--class handling in dtc subcommand get-records
+- Fix faulty -m/--matching handling in dtc subcommand get-records
 
 
 # 0.2.2 (2026-01-23)
