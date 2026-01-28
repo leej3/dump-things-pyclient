@@ -677,6 +677,23 @@ def incoming_delete_record(
         params={'pid': pid})
 
 
+def server(
+        service_url: str,
+) -> JSON:
+    """Get server-information from the service
+
+    :param service_url: the base URL of the service, i.e., the URL up to
+           `/<collection>/...` or `/server`
+
+    :return: information returned by the `<service_url>/server` endpoint
+    """
+    url = (
+        (f'{service_url[:-1]}' if service_url.endswith('/') else service_url)
+        + '/server'
+    )
+    return _do_request(requests.get, url=url, token=None, params=None)
+
+
 def _get_from_url(url: str,
                   token: str | None,
                   params: dict[str, str] | None = None,
