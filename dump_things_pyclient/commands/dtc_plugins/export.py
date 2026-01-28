@@ -163,7 +163,7 @@ def _store_records(
     class_counters = defaultdict(count)
 
     for record in source:
-        class_name = record.get('schema_type', None)
+        class_name = _de_prefix(record.get('schema_type', None))
         if class_name is None:
             if ignore_errors:
                 click.echo(
@@ -186,3 +186,9 @@ def _store_records(
         (file_dir / file_name).write_text(
             json.dumps(record, indent=2, ensure_ascii=False),
         )
+
+
+def _de_prefix(
+        name: str,
+):
+    return name.split(':', 1)[-1]
