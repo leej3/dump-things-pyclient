@@ -37,6 +37,8 @@ __all__ = [
     'incoming_read_records_of_class',
     'incoming_read_record_with_pid',
     'incoming_write_record',
+    'maintenance',
+    'server',
 ]
 
 
@@ -692,6 +694,33 @@ def server(
         + '/server'
     )
     return _do_request(requests.get, url=url, token=None, params=None)
+
+
+def maintenance(
+        service_url: str,
+        collection: str,
+        active: bool,
+        token: str,
+) -> None:
+    """Activate or deactivate maintenance mode of a collection
+
+    :param service_url: the base URL of the service, i.e., the URL up to
+           `/<collection>/...`, `/maintenance`, or `/server`
+    :param collection: the name of the collection
+    :param active: whether maintenance mode should be active (`True`) or
+           non-active (`False`).
+    :param token: a token to authenticate against the endpoint, the token
+           must have curator-rights for the collection
+    """
+    url = (
+            (f'{service_url[:-1]}' if service_url.endswith('/') else service_url)
+            + '/maintenance'
+    )
+    _post_to_url(
+        url=url,
+        token=token,
+        json={'collection': collection, 'active': active}
+    )
 
 
 def _get_from_url(url: str,
