@@ -1,4 +1,11 @@
-# 0.2.3 (2026-01-23)
+# 0.2.4 (2026-02-02)
+
+## New features
+
+- Add "maintenance" subcommand to `dtc`.
+
+
+# 0.2.3 (2026-01-28)
 
 ## New features
 
