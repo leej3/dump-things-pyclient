@@ -27,6 +27,7 @@ from ...communicate import (
 
 logger = logging.getLogger('auto-curate')
 
+console = Console(file=sys.stderr)
 stl_info = False
 
 
@@ -150,11 +151,7 @@ def auto_curate(
     curator_token = obj
 
     if curator_token is None:
-        rprint(
-            f'[red]Error[/red]: no token was provided (use --token or DTC_TOKEN environment variable)',
-            file=sys.stderr,
-            flush=True,
-        )
+        console.print(f'[red]Error[/red]: no token was provided (use --token or DTC_TOKEN environment variable)')
         return 1
 
     output = None
@@ -203,11 +200,7 @@ def auto_curate(
         try:
             first_record, _, _, _, total = next(record_source)
         except StopIteration:
-            rprint(
-                f'no records in incoming area [green]{label}[/green], skipping it',
-                file=sys.stderr,
-                flush=True,
-            )
+            console.print(f'no records in incoming area [green]{label}[/green], skipping it')
             continue
 
         # Get the first entry an all other entries
@@ -221,7 +214,7 @@ def auto_curate(
                 ),
                 description=f'processing [green]{label}[/green]',
                 total=total,
-                console=Console(file=sys.stderr),
+                console=console,
         ):
             if list_records:
                 output[label].append(record)
@@ -242,9 +235,9 @@ def auto_curate(
                 class_name = re.search('([_A-Za-z0-9]*$)', record['schema_type']).group(0)
             except (IndexError, KeyError):
                 global stl_info
-                rprint(f'[yellow]Warning[/yellow]: ignoring record with pid {record["pid"]} because `schema_type` attribute is missing.')
+                console.print(f'[yellow]Warning[/yellow]: ignoring record with pid {record["pid"]} because `schema_type` attribute is missing.')
                 if not stl_info:
-                    print(
+                    console.print(
                         '         Please ensure that `schema_type` is stored in the records '
                         'or that the associated incoming area store has a backend with a '
                         '"Schema Type Layer", i.e., "record_dir+stl" or "sqlite+stl"."',
@@ -253,8 +246,8 @@ def auto_curate(
                 continue
 
             if dry_run:
-                click.echo(f'WRITE record "{record["pid"]}" of class "{class_name}" to "{destination_collection}@{destination_service_url}"')
-                click.echo(f'DELETE record "{record["pid"]}" from inbox "{label}" of "{collection}@{service_url}"')
+                console.print(f'WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to "{destination_collection}@{destination_service_url}"')
+                console.print(f'DELETE record [green]"{record["pid"]}"[/green] from inbox "{label}" of "{collection}@{service_url}"')
                 continue
 
             # Store record in destination collection
@@ -266,10 +259,8 @@ def auto_curate(
                     record=record,
                     token=destination_token)
             except HTTPError as e:
-                rprint(
+                console.print(
                     f'[red]Error[/red]: writing record with pid {record["pid"]} failed: {e}: {e.response.text}',
-                    file=sys.stderr,
-                    flush=True,
                 )
                 raise
 
@@ -283,10 +274,8 @@ def auto_curate(
                     token=obj,
                 )
             except HTTPError as e:
-                rprint(
+                console.print(
                     f'[red]ERROR[/red]: deleting record with pid {record["pid"]} failed: {e}: {e.response.text}',
-                    file=sys.stderr,
-                    flush=True,
                 )
                 raise
 
