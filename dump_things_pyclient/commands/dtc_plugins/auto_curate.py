@@ -142,8 +142,6 @@ def auto_curate(
         )
         return 1
 
-    click.echo(f'auto curate: {obj}')
-
     output = None
 
     # If --list-labels and --list-records are provided, keep only the latter,
@@ -218,8 +216,8 @@ def auto_curate(
                 continue
 
             if dry_run:
-                print(f'WRITE record "{record["pid"]}" of class "{class_name}" to "{destination_collection}@{destination_service_url}"')
-                print(f'DELETE record "{record["pid"]}" from inbox "{label}" of "{collection}@{service_url}"')
+                click.echo(f'WRITE record "{record["pid"]}" of class "{class_name}" to "{destination_collection}@{destination_service_url}"')
+                click.echo(f'DELETE record "{record["pid"]}" from inbox "{label}" of "{collection}@{service_url}"')
                 continue
 
             # Store record in destination collection
@@ -240,7 +238,7 @@ def auto_curate(
             )
 
     if output is not None:
-        print(json.dumps(output, ensure_ascii=False))
+        click.echo(json.dumps(output, ensure_ascii=False))
 
     return 0
 
