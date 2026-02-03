@@ -1,3 +1,12 @@
+# 0.2.5 (2026-02-03)
+
+## New features
+
+- Use sensible defaults for options in the `dtc` subcommand `auto-curate`.
+
+- Improve progress and error reporting in the `dtc` subcommand `auto-curate`.
+
+
 # 0.2.4 (2026-02-02)
 
 ## New features
