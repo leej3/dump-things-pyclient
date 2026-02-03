@@ -1,3 +1,4 @@
+import datetime
 import hashlib
 import json
 import sys
@@ -135,13 +136,15 @@ def export(
         return 1
 
     description = {
+        'date': datetime.datetime.now().isoformat(),
+        'service': service_url,
         'name': collection,
         'schema': collection_info['schema'],
     }
 
     destination.mkdir(parents=True, exist_ok=False)
     (destination / 'description.json').write_text(
-        json.dumps(description, ensure_ascii=False),
+        json.dumps(description, indent=2, ensure_ascii=False) + '\n',
     )
 
     # Store the curated records
@@ -207,7 +210,6 @@ def _store_records(
     try:
         first_tuple = next(source)
     except StopIteration:
-        console.print(f'no records in incoming [green]{source_name}[/green], skipping it')
         return
 
     total = first_tuple[4]
