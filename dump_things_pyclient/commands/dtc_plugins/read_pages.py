@@ -1,15 +1,20 @@
 import json
 import logging
+import sys
 
 import rich_click as click
+from rich.console import Console
 
 from ...communicate import (
     HTTPError,
     get_paginated,
+    get_session,
 )
 
 
 logger = logging.getLogger('read-pages')
+
+console = Console(file=sys.stderr)
 
 
 @click.command(short_help='Read records from paginated dump-things endpoints')
@@ -106,8 +111,9 @@ def read_pages(
     token = obj
 
     if token is None:
-        click.echo(f'WARNING: no token provided', err=True)
+        console.print(f'[yellow]Warning[/yellow]: no token provided')
 
+    session = get_session()
     result = get_paginated(
         url=url,
         token=token,
@@ -121,7 +127,8 @@ def read_pages(
                 if matching is not None
                 else {}
             ),
-        }
+        },
+        session=session,
     )
 
     if stats:
