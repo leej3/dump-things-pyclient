@@ -19,6 +19,7 @@ from rich.progress import track
 from ...communicate import (
     HTTPError,
     curated_write_record,
+    get_session,
     incoming_delete_record,
     incoming_read_labels,
     incoming_read_records,
@@ -126,10 +127,8 @@ def cli(
             dry_run,
         )
     except HTTPError as e:
-        rprint(
+        console.print(
             f'[red]Error[/red]: {e}: {e.response.text}',
-            file=sys.stderr,
-            flush=True,
         )
     return 1
 
@@ -173,10 +172,12 @@ def auto_curate(
     if list_labels:
         output = []
 
+    session = get_session()
     all_labels = incoming_read_labels(
         service_url=service_url,
         collection=collection,
         token=obj,
+        session=session,
     )
     for label in all_labels:
         if include and label not in include:
@@ -200,6 +201,7 @@ def auto_curate(
             collection=collection,
             label=label,
             token=obj,
+            session=session,
         )
 
         # Get the first entry to find the total number of records
@@ -264,12 +266,13 @@ def auto_curate(
                     class_name=class_name,
                     record=record,
                     token=destination_token,
+                    session=session,
                 )
             except HTTPError as e:
                 console.print(
                     f'[red]Error[/red]: writing record with pid {record["pid"]} failed: {e}: {e.response.text}',
                 )
-                raise
+                return 1
 
             # Delete record from incoming area
             try:
@@ -279,12 +282,13 @@ def auto_curate(
                     label=label,
                     pid=record['pid'],
                     token=curator_token,
+                    session=session,
                 )
             except HTTPError as e:
                 console.print(
                     f'[red]ERROR[/red]: deleting record with pid {record["pid"]} failed: {e}: {e.response.text}',
                 )
-                raise
+                return 1
 
     if output is not None:
         rprint(json.dumps(output, ensure_ascii=False))
