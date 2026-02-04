@@ -246,12 +246,18 @@ def auto_curate(
                 class_name = re.search('([_A-Za-z0-9]*$)', record['schema_type']).group(0)
             except (IndexError, KeyError):
                 global stl_info
-                console.print(f'[yellow]Warning[/yellow]: ignoring record with pid {record["pid"]} because `schema_type` attribute is missing.')
+                console.print(f'[yellow]Warning[/yellow]: ignoring record with pid [yellow]{record["pid"]}[/yellow] because `schema_type` attribute is missing.')
                 if not stl_info:
                     console.print(
-                        '         Please ensure that `schema_type` is stored in the records '
-                        'or that the associated incoming area store has a backend with a '
-                        '"Schema Type Layer", i.e., "record_dir+stl" or "sqlite+stl"."',
+                        '         [yellow]Please ensure that `schema_type` is stored in the records. Note: '
+                        'if the incoming area store has a backend with a "Schema Type Layer", i.e., '
+                        '"record_dir+stl" or "sqlite+stl", `schema_type` will not be stored on persistent '
+                        'storage and will not be returned when retrieving records from the incoming area. '
+                        'dump-things-service <= 5.4.0 circumvented the "Schema Type Layer", therefore they '
+                        'will return records without `schema_type` attributes on curator access to '
+                        'incoming areas or curated areas. Therefore it might be a good idea to NOT use a '
+                        '"Schema Type Layer" in collections that shall be auto-curated, when using '
+                        'dump-things-service <= 5.4.0.[/yellow]',
                     )
                     stl_info = True
                 continue
