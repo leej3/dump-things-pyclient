@@ -1,7 +1,9 @@
 import json
+import sys
 from functools import partial
 
 import rich_click as click
+from rich.console import Console
 
 from ...communicate import (
     HTTPError,
@@ -11,6 +13,7 @@ from ...communicate import (
     curated_read_records,
     curated_read_records_of_class,
     curated_read_record_with_pid,
+    get_session,
     incoming_read_labels,
     incoming_read_records,
     incoming_read_records_of_class,
@@ -19,6 +22,8 @@ from ...communicate import (
 
 
 subcommand_name = 'get-records'
+
+console = Console(file=sys.stderr)
 
 
 @click.command(short_help='Get records from a dump-things collection')
@@ -48,7 +53,7 @@ subcommand_name = 'get-records'
 @click.option(
     '--incoming', '-i',
     metavar='LABEL',
-    help='read from the collection\'s inbox with label LABEL, if LABEL is "-", return labels of all collection inboxes and exit',
+    help='read from the collection\'s inbox with label LABEL, if LABEL is "-", print labels of all collection inboxes and exit',
 )
 @click.option(
     '--curated', '-c',
@@ -144,7 +149,7 @@ def cli(
             pagination,
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
+        console.print(f'[red]Error[/red]: {e}: {e.response.text}')
     return 1
 
 
@@ -167,19 +172,18 @@ def get_records(
     token = obj
 
     if token is None:
-        click.echo(f'WARNING: no token provided', err=True)
+        console.print(f'[yellow]Warning[/yellow]: no token provided')
 
     if incoming and curated:
-        click.echo(
-            'ERROR: -i/--incoming and -c/--curated are mutually exclusive',
-            err=True,
-        )
+        console.print('[red]Error[/red]: -i/--incoming and -c/--curated are mutually exclusive')
         return 1
 
+    session = get_session()
     kwargs = dict(
         service_url=service_url,
         collection=collection,
         token=token,
+        session=session,
     )
 
     if incoming == '-':
@@ -187,7 +191,9 @@ def get_records(
         click.echo('\n'.join(
             map(
                 partial(json.dumps, ensure_ascii=False),
-                result)))
+                result
+            )
+        ))
         return 0
 
     elif pid:
@@ -251,8 +257,8 @@ def get_records(
 
     if pagination:
         for record in result:
-            print(json.dumps(record, ensure_ascii=False))
+            click.echo(json.dumps(record, ensure_ascii=False))
     else:
         for record in result:
-            print(json.dumps(record[0], ensure_ascii=False))
+            click.echo(json.dumps(record[0], ensure_ascii=False))
     return 0
