@@ -1,3 +1,10 @@
+# 0.2.6 (2026-02-04)
+
+## New features
+
+- Use request sessions in `dtc` to reuse existing connections
+
+
 # 0.2.5 (2026-02-03)
 
 ## New features
