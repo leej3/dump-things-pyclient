@@ -12,6 +12,7 @@ from ...communicate import (
     HTTPError,
     curated_write_record,
     collection_write_record,
+    get_session,
 )
 
 
@@ -95,6 +96,7 @@ def post_records(
     else:
         write_record = collection_write_record
 
+    session = get_session()
     for index, line in zip(count(), track(sys.stdin, console=console)):
 
         try:
@@ -112,6 +114,7 @@ def post_records(
                 class_name=cls,
                 record=record,
                 token=token,
+                session=session,
             )
         except HTTPError as e:
             console.print(
