@@ -7,7 +7,6 @@ import rich_click as click
 from rich.console import Console
 from rich.progress import track
 
-from .auto_curate import console
 from ...communicate import (
     HTTPError,
     curated_write_record,
