@@ -1,14 +1,19 @@
 import logging
+import sys
 
 import rich_click as click
+from rich.console import Console
 
 from ...communicate import (
     HTTPError,
+    get_session,
     maintenance as communicate_maintenance,
 )
 
 
 logger = logging.getLogger('maintenance')
+
+console = Console(file=sys.stderr)
 
 subcommand_name = 'maintenance'
 
@@ -61,13 +66,15 @@ def maintenance(
 ):
     token = obj
     if token is None:
-        click.echo('ERROR: no token provided', err=True)
+        console.print('[red]Error[/red]: no token provided')
         return 1
 
+    session = get_session()
     communicate_maintenance(
         service_url=service_url,
         collection=collection,
         active=active,
         token=token,
+        session=session,
     )
     return 0
