@@ -4,9 +4,12 @@ import sys
 from functools import partial
 
 import rich_click as click
+from rich.progress import track
+from rich.console import Console
 
 from ...communicate import (
     HTTPError,
+    get_session,
     collection_delete_record,
     curated_delete_record,
     incoming_delete_record,
@@ -17,6 +20,8 @@ from ...communicate import (
 subcommand_name = 'delete-records'
 
 logger = logging.getLogger('delete-records')
+
+console = Console(file=sys.stderr)
 
 
 @click.command(short_help='Delete records from a dump-things collection')
@@ -83,7 +88,7 @@ def cli(
             ignore_errors,
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
+        console.print(f'[red]Error[/red]: {e}: {e.response.text}')
     return 1
 
 
@@ -102,16 +107,15 @@ def delete_records(
         click.echo(f'WARNING: no token provided', err=True)
 
     if incoming and curated:
-        click.echo(
-            'ERROR: -i/--incoming and -c/--curated are mutually exclusive',
-            err=True,
-        )
+        console.print('[red]Error[/red]: -i/--incoming and -c/--curated are mutually exclusive')
         return 1
 
+    session = get_session()
     kwargs = dict(
         service_url=service_url,
         collection=collection,
         token=token,
+        session=session,
     )
 
     if incoming == '-':
@@ -134,17 +138,18 @@ def delete_records(
     if not pids:
         pids = sys.stdin
 
-    for pid in pids:
+    for pid in track(pids, console=console):
         try:
             operation(
                 service_url=service_url,
                 collection=collection,
                 pid=pid.strip(),
                 token=token,
+                session=session,
             )
         except HTTPError as e:
+            console.print(f'[red]Error[/red]: while deleting pid {pid}: {e}, {e.response.text}')
             if ignore_errors:
-                click.echo(f'ERROR: while deleting pid {pid}: {e}', err=True)
                 continue
-            raise
+            return 1
     return 0
