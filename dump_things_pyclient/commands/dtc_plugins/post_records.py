@@ -1,9 +1,13 @@
 import json
 import logging
 import sys
+from itertools import count
 
 import rich_click as click
+from rich.console import Console
+from rich.progress import track
 
+from .auto_curate import console
 from ...communicate import (
     HTTPError,
     curated_write_record,
@@ -12,6 +16,8 @@ from ...communicate import (
 
 
 logger = logging.getLogger('post-records')
+
+console = Console(file=sys.stderr)
 
 
 @click.command(short_help='Post records to an inbox or the curated area of a dump-things collection')
@@ -81,7 +87,7 @@ def post_records(
 ):
     token = obj
     if token is None:
-        click.echo('ERROR: no token provided', err=True)
+        console.print('[red]Error[/red]: No token provided')
         return 1
 
     if curated:
@@ -89,9 +95,16 @@ def post_records(
     else:
         write_record = collection_write_record
 
-    posted = False
-    for line in sys.stdin:
-        record = json.loads(line)
+    for index, line in zip(count(), track(sys.stdin, console=console)):
+
+        try:
+            record = json.loads(line)
+        except Exception as e:
+            console.print(
+                f'[red]Error: reading JSON record #{index} failed[/red]: {e}',
+            )
+            continue
+
         try:
             write_record(
                 service_url=service_url,
@@ -100,16 +113,14 @@ def post_records(
                 record=record,
                 token=token,
             )
+        except HTTPError as e:
+            console.print(
+                f'[red]Error: writing record #{index} with pid {record["pid"]} failed[/red]: {e}: {e.response.text}',
+            )
         except Exception as e:
-            click.echo(f'ERROR: {e}', err=True)
-        else:
-            posted = True
-            click.echo('.', nl=False)
-
-    if posted:
-        # echo a final newline
-        click.echo('')
-
+            console.print(
+                f'[red]Error: writing record #{index} with pid {record["pid"]} failed[/red]: {e}',
+            )
     return 0
 
 
