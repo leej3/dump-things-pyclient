@@ -4,6 +4,7 @@ import rich_click as click
 
 from ...communicate import (
     HTTPError,
+    get_session,
     incoming_delete_record,
     incoming_read_records,
 )
@@ -71,11 +72,13 @@ def clean_incoming(
         click.echo('ERROR: token not provided', err=True)
         return 1
 
+    session = get_session()
     for record, _, _, _, _ in incoming_read_records(
             service_url=service_url,
             collection=collection,
             label=inbox_label,
             token=token,
+            session=session,
     ):
         if list_only:
             click.echo(json.dumps(record, ensure_ascii=False))
@@ -88,6 +91,6 @@ def clean_incoming(
             label=inbox_label,
             pid=record['pid'],
             token=token,
-
+            session=session,
         )
     return 0
