@@ -1,4 +1,5 @@
 import json
+import sys
 from collections import defaultdict
 from itertools import count
 from pathlib import Path
@@ -8,10 +9,13 @@ from typing import (
 )
 
 import rich_click as click
+from rich.console import Console
+from rich.progress import track
 
 from ...communicate import (
     HTTPError,
     curated_read_records,
+    get_session,
     incoming_read_labels,
     incoming_read_records,
     server,
@@ -19,6 +23,8 @@ from ...communicate import (
 
 
 subcommand_name = 'export'
+
+console = Console(file=sys.stderr)
 
 
 @click.command(short_help='Export a collection to the file system')
@@ -76,9 +82,9 @@ def cli(
             ignore_errors,
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
+        console.print(f'[red]Error[/red]: {e}: {e.response.text}')
     except ValueError as e:
-        click.echo(f'ERROR: {e}', err=True)
+        console.print(f'[red]Error[/red]: {e}')
     return 1
 
 
@@ -92,14 +98,15 @@ def export(
     token = obj
 
     if token is None:
-        click.echo(f'ERROR: no token provided', err=True)
+        console.print(f'[red]Error[/red]: no token provided')
         return 1
 
-    server_info = server(service_url)
+    session = get_session()
+    server_info = server(service_url, session=session)
     collection_info = ([c for c in server_info['collections'] if c['name'] == collection] or None)[0]
 
     if not collection_info:
-        click.echo(f'ERROR: no collection {collection} on service', err=True)
+        console.print(f'[red]Error[/red]: no collection {collection} on service')
         return 1
 
     description = {
@@ -116,6 +123,7 @@ def export(
     curated_destination = destination / 'curated'
     curated_destination.mkdir()
 
+    console.print('Exporting records from curated area')
     _store_records(
         map(
             lambda x: x[0],
@@ -123,6 +131,7 @@ def export(
                 service_url=service_url,
                 collection=collection,
                 token=token,
+                session=session,
             )
         ),
         curated_destination,
@@ -134,7 +143,9 @@ def export(
             service_url=service_url,
             collection=collection,
             token=token,
+            session=session,
     ):
+        console.print(f'Exporting records from incoming area: {label}')
         incoming_destination = destination / 'incoming' / label
         incoming_destination.mkdir(parents=True, exist_ok=False)
         _store_records(
@@ -145,6 +156,7 @@ def export(
                     collection=collection,
                     label=label,
                     token=token,
+                    session=session,
                 )
             ),
             incoming_destination,
@@ -162,16 +174,13 @@ def _store_records(
     created_dirs = set()
     class_counters = defaultdict(count)
 
-    for record in source:
+    for record in track(source, console=console):
         class_name = _de_prefix(record.get('schema_type', None))
         if class_name is None:
             if ignore_errors:
-                click.echo(
-                    f'WARNING: no `schema_type` in record `{record["pid"]}`',
-                    err=True
-                )
+                console.print(f'[red]Error[/red]: no `schema type` in record {record["pid"]}')
                 continue
-            msg = f'no `schema_type` in record `{record["pid"]}`'
+            msg = f'no `schema_type` in record {record["pid"]}'
             raise ValueError(msg)
 
         next_name_for_class = f'{next(class_counters[class_name]):09d}.json'
