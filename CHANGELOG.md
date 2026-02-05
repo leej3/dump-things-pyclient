@@ -1,3 +1,14 @@
+# 0.2.8 (2026-02-05)
+
+## Bugfixes
+
+- Ensure that JSON results of the `dtc` subcommand `auto-curate` are not marked
+  up during output.
+
+- remove erroneous warnings from `dtc` subcommand `get-pages`, that were
+  triggered when `-p/--pid` was provided.
+
+
 # 0.2.7 (2026-02-05)
 
 ## Change and improvements
