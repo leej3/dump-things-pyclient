@@ -12,7 +12,6 @@ from typing import (
 )
 
 import rich_click as click
-from rich import print as rprint
 from rich.console import Console
 from rich.progress import track
 
