@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 from collections import defaultdict
@@ -223,10 +224,10 @@ def _store_records(
         if not keep_schema_type:
             del record['schema_type']
 
-        next_name_for_class = f'{next(class_counters[class_name]):09d}'
+        hash_dir, hash_name = _hash_p3(record['pid'])
         file_dir, file_name = (
-            destination / class_name / next_name_for_class[:3],
-            next_name_for_class[3:]
+            destination / class_name / hash_dir,
+            hash_name,
         )
         if file_dir not in created_dirs:
             file_dir.mkdir(parents=True, exist_ok=False)
@@ -247,6 +248,20 @@ def _de_prefix(
         name: str,
 ):
     return name.split(':', 1)[-1]
+
+
+def _get_hex_digest(
+        data: str,
+) -> str:
+    hash_context = hashlib.md5(data.encode())
+    return hash_context.hexdigest()
+
+
+def _hash_p3(
+        pid: str,
+) -> tuple[str, str]:
+    hex_digest = _get_hex_digest(pid)
+    return hex_digest[:3], hex_digest[3:]
 
 
 def write_json(
