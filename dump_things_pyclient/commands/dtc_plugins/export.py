@@ -55,12 +55,21 @@ console = Console(file=sys.stderr)
     is_flag=True,
     help='ignore records with missing `schema_type` instead of raising an error',
 )
+@click.option(
+    '--keep-schema-type', '-k',
+    default=False,
+    is_flag=True,
+    help='keep `schema_type`-attribute in records on file-system. By default the '
+         'schema_type-attribute is removed because the class is encoded in the '
+         'storage path of the records.'
+)
 def cli(
         obj: Any,
         service_url: str,
         collection: str,
         destination: Path,
         ignore_errors,
+        keep_schema_type,
 ):
     """Export a collection to disk
 
@@ -80,6 +89,7 @@ def cli(
             collection,
             destination,
             ignore_errors,
+            keep_schema_type,
         )
     except HTTPError as e:
         console.print(f'[red]Error[/red]: {e}: {e.response.text}')
@@ -94,6 +104,7 @@ def export(
         collection: str,
         destination: Path,
         ignore_errors: bool,
+        keep_schema_type: bool,
 ):
     token = obj
 
@@ -136,6 +147,8 @@ def export(
         ),
         curated_destination,
         ignore_errors,
+        keep_schema_type,
+        source_name='curated area',
     )
 
     # Store the incoming records
@@ -161,6 +174,8 @@ def export(
             ),
             incoming_destination,
             ignore_errors,
+            keep_schema_type,
+            source_name=f'incoming area: {label}'
         )
 
     return 0
@@ -169,19 +184,25 @@ def export(
 def _store_records(
         source: Iterable,
         destination: Path,
-        ignore_errors: bool = False,
+        ignore_errors: bool,
+        keep_schema_type: bool,
+        source_name: str,
 ):
     created_dirs = set()
     class_counters = defaultdict(count)
 
     for record in track(source, console=console):
-        class_name = _de_prefix(record.get('schema_type', None))
-        if class_name is None:
+        schema_type = record.get('schema_type', None)
+        if schema_type is None:
             if ignore_errors:
-                console.print(f'[red]Error[/red]: no `schema type` in record {record["pid"]}')
+                console.print(f'[red]Error[/red]: no `schema type` in record [red]{record["pid"]}[/red] in {source_name}')
                 continue
             msg = f'no `schema_type` in record {record["pid"]}'
             raise ValueError(msg)
+
+        class_name = _de_prefix(schema_type)
+        if not keep_schema_type:
+            del record['schema_type']
 
         next_name_for_class = f'{next(class_counters[class_name]):09d}.json'
         file_dir, file_name = (
