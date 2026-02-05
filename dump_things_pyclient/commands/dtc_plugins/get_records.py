@@ -68,13 +68,13 @@ console = Console(file=sys.stderr)
 @click.option(
     '--page-size', '-s',
     type=click.IntRange(1, 100),
-    default=100,
+    default=None,
     help='set the page size (default: 100). (ignored if "--pid" is provided)'
 )
 @click.option(
     '--first-page', '-F',
     type=click.INT,
-    default=1,
+    default=None,
     help='the first page to return (default: 1). (ignored if "--pid" is provided)'
 )
 @click.option(
@@ -206,9 +206,8 @@ def get_records(
                 (cls, '-c/--class'),
         ):
             if argument_value:
-                click.echo(
-                    f'WARNING: {argument_name} ignored because "-p/--pid" is provided',
-                    err=True,
+                console.print(
+                    f'[yellow]Warning[/yellow]: {argument_name} ignored because "-p/--pid" is provided',
                 )
 
         kwargs['pid'] = pid
@@ -242,7 +241,7 @@ def get_records(
     else:
         kwargs.update(dict(
             matching=matching,
-            page=first_page,
+            page=first_page or 1,
             size=page_size or 100,
             last_page=last_page,
         ))
