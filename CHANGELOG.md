@@ -1,3 +1,18 @@
+# 0.2.7 (2026-02-05)
+
+## Change and improvements
+
+- The `dtc` subcommand `export` now:
+  - reports progress percentage based.
+  - uses pid-hashes to determine the file name of persisted records
+
+## New features
+
+- The `dtc` subcommand `export` now:
+  - supports JSON and YAML output.
+  - removes `schema_type` attributes from records by default
+
+
 # 0.2.6 (2026-02-04)
 
 ## New features
