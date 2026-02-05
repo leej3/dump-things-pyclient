@@ -300,7 +300,7 @@ def auto_curate(
                 return 1
 
     if output is not None:
-        rprint(json.dumps(output, ensure_ascii=False))
+        click.echo(json.dumps(output, ensure_ascii=False))
 
     return 0
 
