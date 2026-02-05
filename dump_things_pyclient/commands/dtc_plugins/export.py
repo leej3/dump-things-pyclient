@@ -55,7 +55,7 @@ console = Console(file=sys.stderr)
 )
 @click.option(
     '--format', '-f', 'output_format',
-    type=click.Choice(('json', 'yaml'), case_sensitive=False),
+    type=click.Choice(('json', 'yaml'), case_sensitive=True),
     default='json',
     help='select output format for the exported records (default: json)',
 )
@@ -232,24 +232,49 @@ def _store_records(
             file_dir.mkdir(parents=True, exist_ok=False)
             created_dirs.add(file_dir)
 
-        if output_format == 'json':
-            (file_dir / (file_name + '.json')).write_text(
-                json.dumps(record, indent=2, ensure_ascii=False) + '\n',
+        try:
+            writer[output_format](
+                file_dir=file_dir,
+                file_name=file_name,
+                record=record,
             )
-        elif output_format == 'yaml':
-            (file_dir / (file_name + '.yaml')).write_text(
-                yaml.dump(
-                    data=record,
-                    sort_keys=False,
-                    allow_unicode=True,
-                    default_flow_style=False,
-                ),
-            )
-        else:
-            raise ValueError(f'unsupported output format [{output_format}]')
+        except KeyError as e:
+            msg = f'unsupported output format: {output_format}'
+            raise ValueError(msg)
 
 
 def _de_prefix(
         name: str,
 ):
     return name.split(':', 1)[-1]
+
+
+def write_json(
+        file_dir: Path,
+        file_name: str,
+        record: dict,
+):
+    (file_dir / (file_name + '.json')).write_text(
+        json.dumps(record, indent=2, ensure_ascii=False) + '\n',
+    )
+
+
+def write_yaml(
+        file_dir: Path,
+        file_name: str,
+        record: dict,
+):
+    (file_dir / (file_name + '.yaml')).write_text(
+        yaml.dump(
+            data=record,
+            sort_keys=False,
+            allow_unicode=True,
+            default_flow_style=False,
+        ),
+    )
+
+
+writer = {
+    'json': write_json,
+    'yaml': write_yaml,
+}
