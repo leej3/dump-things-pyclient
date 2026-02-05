@@ -9,6 +9,7 @@ from typing import (
 )
 
 import rich_click as click
+import yaml
 from rich.console import Console
 from rich.progress import track
 
@@ -50,6 +51,12 @@ console = Console(file=sys.stderr)
     metavar='DESTINATION_DIR',
 )
 @click.option(
+    '--format', '-f', 'output_format',
+    type=click.Choice(('json', 'yaml'), case_sensitive=False),
+    default='json',
+    help='select output format for the exported records (default: json)',
+)
+@click.option(
     '--ignore-errors',
     default=False,
     is_flag=True,
@@ -68,8 +75,9 @@ def cli(
         service_url: str,
         collection: str,
         destination: Path,
-        ignore_errors,
-        keep_schema_type,
+        output_format: str,
+        ignore_errors: bool,
+        keep_schema_type: bool,
 ):
     """Export a collection to disk
 
@@ -88,6 +96,7 @@ def cli(
             service_url,
             collection,
             destination,
+            output_format,
             ignore_errors,
             keep_schema_type,
         )
@@ -103,6 +112,7 @@ def export(
         service_url: str,
         collection: str,
         destination: Path,
+        output_format: str,
         ignore_errors: bool,
         keep_schema_type: bool,
 ):
@@ -146,6 +156,7 @@ def export(
             )
         ),
         curated_destination,
+        output_format,
         ignore_errors,
         keep_schema_type,
         source_name='curated area',
@@ -173,6 +184,7 @@ def export(
                 )
             ),
             incoming_destination,
+            output_format,
             ignore_errors,
             keep_schema_type,
             source_name=f'incoming area: {label}'
@@ -184,6 +196,7 @@ def export(
 def _store_records(
         source: Iterable,
         destination: Path,
+        output_format: str,
         ignore_errors: bool,
         keep_schema_type: bool,
         source_name: str,
@@ -204,7 +217,7 @@ def _store_records(
         if not keep_schema_type:
             del record['schema_type']
 
-        next_name_for_class = f'{next(class_counters[class_name]):09d}.json'
+        next_name_for_class = f'{next(class_counters[class_name]):09d}'
         file_dir, file_name = (
             destination / class_name / next_name_for_class[:3],
             next_name_for_class[3:]
@@ -213,9 +226,21 @@ def _store_records(
             file_dir.mkdir(parents=True, exist_ok=False)
             created_dirs.add(file_dir)
 
-        (file_dir / file_name).write_text(
-            json.dumps(record, indent=2, ensure_ascii=False),
-        )
+        if output_format == 'json':
+            (file_dir / (file_name + '.json')).write_text(
+                json.dumps(record, indent=2, ensure_ascii=False) + '\n',
+            )
+        elif output_format == 'yaml':
+            (file_dir / (file_name + '.yaml')).write_text(
+                yaml.dump(
+                    data=record,
+                    sort_keys=False,
+                    allow_unicode=True,
+                    default_flow_style=False,
+                ),
+            )
+        else:
+            raise ValueError(f'unsupported output format [{output_format}]')
 
 
 def _de_prefix(
