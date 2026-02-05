@@ -1,11 +1,14 @@
 import json
 import sys
 from collections import defaultdict
-from itertools import count
+from itertools import (
+    chain,
+    count,
+)
 from pathlib import Path
 from typing import (
     Any,
-    Iterable,
+    Generator,
 )
 
 import rich_click as click
@@ -146,14 +149,11 @@ def export(
 
     console.print('Exporting records from curated area')
     _store_records(
-        map(
-            lambda x: x[0],
-            curated_read_records(
-                service_url=service_url,
-                collection=collection,
-                token=token,
-                session=session,
-            )
+        curated_read_records(
+            service_url=service_url,
+            collection=collection,
+            token=token,
+            session=session,
         ),
         curated_destination,
         output_format,
@@ -173,15 +173,12 @@ def export(
         incoming_destination = destination / 'incoming' / label
         incoming_destination.mkdir(parents=True, exist_ok=False)
         _store_records(
-            map(
-                lambda x: x[0],
-                incoming_read_records(
-                    service_url=service_url,
-                    collection=collection,
-                    label=label,
-                    token=token,
-                    session=session,
-                )
+            incoming_read_records(
+                service_url=service_url,
+                collection=collection,
+                label=label,
+                token=token,
+                session=session,
             ),
             incoming_destination,
             output_format,
@@ -194,7 +191,7 @@ def export(
 
 
 def _store_records(
-        source: Iterable,
+        source: Generator,
         destination: Path,
         output_format: str,
         ignore_errors: bool,
@@ -204,7 +201,16 @@ def _store_records(
     created_dirs = set()
     class_counters = defaultdict(count)
 
-    for record in track(source, console=console):
+    # Get the first result from the source to determine the total number
+    # of records.
+    try:
+        first_tuple = next(source)
+    except StopIteration:
+        console.print(f'no records in incoming [green]{source_name}[/green], skipping it')
+        return
+
+    total = first_tuple[4]
+    for record, _, _, _, _ in track(chain([first_tuple], source), total=total, console=console):
         schema_type = record.get('schema_type', None)
         if schema_type is None:
             if ignore_errors:
