@@ -100,10 +100,12 @@ Remove all records from an incoming areas of a collection on a dump-things-servi
 This command removes all records from the inbox with label INBOX_LABEL in the collection COLLECTION on the dump-things service given by SERVICE_URL.                                                                               
 A token with curator rights has to be provided.
 
+```
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ --list-only  -l  only list records in the inbox, do not remove them                                                                                                                                                              │
 │ --help           Show this message and exit.                                                                                                                                                                                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ```
 
 
 #### delete-records
