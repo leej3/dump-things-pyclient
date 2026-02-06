@@ -1,3 +1,14 @@
+# 0.2.9 (2026-02-06)
+
+## New features
+
+- Add option `-C/--class` to the `dtc` subcommand `delete-records`. This option
+  supports deletion of all records of a specific class.
+
+- remove erroneous warnings from `dtc` subcommand `get-pages`, that were
+  triggered when `-p/--pid` was provided.
+
+
 # 0.2.8 (2026-02-05)
 
 ## Bugfixes
@@ -5,7 +16,7 @@
 - Ensure that JSON results of the `dtc` subcommand `auto-curate` are not marked
   up during output.
 
-- remove erroneous warnings from `dtc` subcommand `get-pages`, that were
+- Remove erroneous warnings from `dtc` subcommand `get-pages`, that were
   triggered when `-p/--pid` was provided.
 
 
