@@ -226,7 +226,7 @@ def get_records(
         kwargs.update(dict(
             class_name=cls,
             matching=matching,
-            page=first_page,
+            page=first_page or 1,
             size=page_size,
             last_page=last_page,
         ))
