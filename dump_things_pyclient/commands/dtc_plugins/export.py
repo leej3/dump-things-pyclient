@@ -2,11 +2,7 @@ import datetime
 import hashlib
 import json
 import sys
-from collections import defaultdict
-from itertools import (
-    chain,
-    count,
-)
+from itertools import chain
 from pathlib import Path
 from typing import (
     Any,
@@ -107,7 +103,7 @@ def cli(
         )
     except HTTPError as e:
         console.print(f'[red]Error[/red]: {e}: {e.response.text}')
-    except ValueError as e:
+    except Exception as e:
         console.print(f'[red]Error[/red]: {e}')
     return 1
 
@@ -203,7 +199,6 @@ def _store_records(
         source_name: str,
 ):
     created_dirs = set()
-    class_counters = defaultdict(count)
 
     # Get the first result from the source to determine the total number
     # of records.
