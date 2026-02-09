@@ -1,3 +1,11 @@
+# 0.2.12 (2026-XX-XX)
+
+## New features
+
+- Add `dtc` subcommand `version`. `version ` prints the version of `dtc` and
+  exits.
+
+
 # 0.2.11 (2026-02-09)
 
 ## New features

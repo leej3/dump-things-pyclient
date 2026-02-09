@@ -63,6 +63,7 @@ This is the help message of `dtc`, which lists all available subcommands
 │ maintenance                             Activate or deactivate maintenance mode on a collection                                                                                                                                  │
 │ post-records                            Post records to an inbox or the curated area of a dump-things collection                                                                                                                 │
 │ read-pages                              Read records from paginated dump-things endpoints                                                                                                                                        │
+│ version                                 Show the version of `dtc`                                                                                                                                                                │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -279,6 +280,21 @@ Read all pages from a paginated endpoint.
 │ --matching    -m  TEXT        return only records that have a matching value (use % as wildcard). (NOTE: not all endpoints and storage-backends support matching.)                                                               │
 │ --pagination  -P              show pagination information (each record from an paginated endpoint is returned as [<record>, <current page number>, <total number of pages>, <page size>, <total number of items>]                │
 │ --help                        Show this message and exit.                                                                                                                                                                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+
+#### version
+
+Show the version of `dtc`.
+
+```
+Usage: dtc version [OPTIONS]                                                                                                                                                                                                       
+                                                                                                                                                                                                                                    
+ Show the version of `dtc` and exit                                                                                                                                                                                                 
+                                                                                                                                                                                                                                    
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ --help  Show this message and exit.                                                                                                                                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
