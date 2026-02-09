@@ -1,3 +1,11 @@
+# 0.2.10 (2026-02-09)
+
+## Bugfixes
+
+- Fix a bug in the handling of `--first-page` in the `dtc` subcommand
+  `get-records`.
+
+
 # 0.2.9 (2026-02-06)
 
 ## New features
