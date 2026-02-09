@@ -41,6 +41,7 @@ __all__ = [
     'incoming_write_record',
     'maintenance',
     'server',
+    'Session',
 ]
 
 

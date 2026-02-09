@@ -1,11 +1,8 @@
+import datetime
 import hashlib
 import json
 import sys
-from collections import defaultdict
-from itertools import (
-    chain,
-    count,
-)
+from itertools import chain
 from pathlib import Path
 from typing import (
     Any,
@@ -106,7 +103,7 @@ def cli(
         )
     except HTTPError as e:
         console.print(f'[red]Error[/red]: {e}: {e.response.text}')
-    except ValueError as e:
+    except Exception as e:
         console.print(f'[red]Error[/red]: {e}')
     return 1
 
@@ -135,13 +132,15 @@ def export(
         return 1
 
     description = {
+        'date': datetime.datetime.now().isoformat(),
+        'service': service_url,
         'name': collection,
         'schema': collection_info['schema'],
     }
 
     destination.mkdir(parents=True, exist_ok=False)
     (destination / 'description.json').write_text(
-        json.dumps(description, ensure_ascii=False),
+        json.dumps(description, indent=2, ensure_ascii=False) + '\n',
     )
 
     # Store the curated records
@@ -200,14 +199,12 @@ def _store_records(
         source_name: str,
 ):
     created_dirs = set()
-    class_counters = defaultdict(count)
 
     # Get the first result from the source to determine the total number
     # of records.
     try:
         first_tuple = next(source)
     except StopIteration:
-        console.print(f'no records in incoming [green]{source_name}[/green], skipping it')
         return
 
     total = first_tuple[4]
