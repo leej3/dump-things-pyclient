@@ -1,6 +1,9 @@
 import json
 import sys
-from functools import partial
+from functools import (
+    partial,
+    reduce,
+)
 from pathlib import Path
 from typing import (
     Any,
@@ -192,10 +195,16 @@ def _load_class_records(
         ignore_errors: bool = False,
 ) -> int:
 
+    total = reduce(
+        lambda s, path: s + (0 if path.is_dir() else 1),
+        source.glob('**/*'),
+        0,
+    )
     for path in track(
             source.glob('**/*'),
             description = f'processing {location_info}, class {class_name} ... ',
             console=console,
+            total=total,
     ):
         if path.is_dir():
             continue
@@ -219,8 +228,12 @@ def _load_class_records(
                 token=token,
                 session=session,
             )
+        except HTTPError as e:
+            console.print(f'[red]Error[/red]: could not write record with pid [green]{record["pid"]}[/green] of class `{class_name}` (file: [yellow]{path}[/yellow]) to: "{location_info}": {e} {e.response.text}')
+            if not ignore_errors:
+                return 1
         except Exception as e:
-            console.print(f'[red]Error[/red]: could not write record of class `{class_name}` to: "{location_info}": {e} ')
+            console.print(f'[red]Error[/red]: could not write record with pid [green]{record["pid"]}[/green] of class `{class_name}` (file: [yellow]{path}[/yellow]) to: "{location_info}": {e}')
             if not ignore_errors:
                 return 1
     return 0
