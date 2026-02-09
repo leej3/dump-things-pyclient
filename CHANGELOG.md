@@ -1,3 +1,19 @@
+# 0.2.11 (2026-02-09)
+
+## New features
+
+- Add `dtc` subcommand `import`. `import` reads records that were written by
+  the `dtc` subcommand `export` from a file system and posts them to a
+  dump-things-server. This includes the curated area and the incoming areas.
+  By default, the destination server URL and collection name is read from the
+  file `description.json` in the exported data area.  Both can be overridden by
+  command line options.
+
+- Add option `--format` to the `dtc` subcommand `export`. This option
+  supports selection of the file format for records, currently `json` and
+  `yaml` are supported.
+
+
 # 0.2.10 (2026-02-09)
 
 ## Bugfixes

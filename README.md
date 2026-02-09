@@ -31,8 +31,9 @@ This project provides the CLI command `dtc`. `dtc` has a number of subcommands:
 - auto-curate: automatically move records from inboxes to the curated area of a collection
 - clean-incoming: delete all records from an inbox of a collection
 - delete-records: delete records from an inbox or the curated area of a collection.
-- export: Export a collection to the file system
-- get-records: Get records from a dump-things collection
+- export: export a collection to the file system
+- get-records: get records from a dump-things collection
+- import: import a collection from a file system dump (created by "export")
 - list-incoming: list records in inboxes of a collection
 - maintenance: activate or deactivate maintenance mode on a collection
 - post-records: post records to an inbox or the curated area of a collection
@@ -57,6 +58,7 @@ This is the help message of `dtc`, which lists all available subcommands
 │ delete-records                          Delete records from a dump-things collection                                                                                                                                             │
 │ export                                  Export a collection to the file system                                                                                                                                                   │
 │ get-records                             Get records from a dump-things collection                                                                                                                                                │
+│ import                                  Import a collection from a file system                                                                                                                                                   │
 │ list-incoming                           List inboxes of a dump-things collection                                                                                                                                                 │
 │ maintenance                             Activate or deactivate maintenance mode on a collection                                                                                                                                  │
 │ post-records                            Post records to an inbox or the curated area of a dump-things collection                                                                                                                 │
@@ -91,6 +93,7 @@ Move records from inbox to curate area of a collection
 │ --help                                           Show this message and exit.                                                                                                                                                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
 
 #### clean-incoming
 
@@ -133,6 +136,7 @@ rights). If the option `-i/--incoming LABEL` is given, the records are deleted f
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
+
 #### export 
 
 Export the curated area and the inboxes of a collection to the file system.
@@ -152,6 +156,7 @@ Export the curated area and the inboxes of a collection to the file system.
 │ --help                               Show this message and exit.                                                                                                                                                                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
 
 #### get-records
 
@@ -182,6 +187,26 @@ Export the curated area and the inboxes of a collection to the file system.
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
+
+#### import
+
+```
+ Usage: dtc import [OPTIONS] SOURCE_DIR                                                                                                                                                                                             
+                                                                                                                                                                                                                                    
+ Import a collection from disk                                                                                                                                                                                                      
+ This command imports all records that are stored on disk in the directory SOURCE_DIR in the format that is created by `dtc export`. The records are stored in the dump-things service and the collection that are recorded in      
+ `SOURCE_DIR/description.json`.                                                                                                                                                                                                     
+ A token with curator rights has to be provided.                                                                                                                                                                                    
+                                                                                                                                                                                                                                    
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ --service-url    -s  SERVICE_URL  use the service SERVICE_URL instead of the service URL that is stored in `SOURCE_DIR/description.json`                                                                                         │
+│ --collection     -c  COLLECTION   use the collection name COLLECTION instead of the collection name that is stored in `SOURCE_DIR/description.json`                                                                              │
+│ --ignore-errors                   log errors an continue import instead of raising an exception                                                                                                                                  │
+│ --help                            Show this message and exit.                                                                                                                                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+
 #### list-incoming
 
 ```
@@ -211,6 +236,7 @@ A token with curator rights has to be provided.
 │ --help  Show this message and exit.                                                                                                                                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
 
 #### post-records
 
