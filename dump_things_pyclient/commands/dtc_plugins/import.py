@@ -62,12 +62,23 @@ console = Console(file=sys.stderr)
     is_flag=True,
     help='log errors an continue import instead of raising an exception',
 )
+@click.option(
+    '--json-error-messages',
+    default=False,
+    is_flag=True,
+    help='if this flag is given, output information about failed read or write '
+         'operations to stdout. The format is JSONL (JSON lines), each JSON '
+         'record contains the operation type (read, write), a detailed error '
+         'message, and additional context dependent information, e.g., the PID '
+         'of the record that could not be posted to the collection.'
+)
 def cli(
         obj: Any,
         source: Path,
         service_url: str,
         collection: str,
         ignore_errors,
+        json_error_messages,
 ):
     """Import a collection or part of a collection from disk
 
@@ -92,6 +103,7 @@ def cli(
                 collection,
                 source,
                 ignore_errors,
+                json_error_messages,
             )
         )
     except HTTPError as e:
@@ -107,6 +119,7 @@ def import_collection(
         collection: str,
         source: Path,
         ignore_errors: bool,
+        json_error_messages: bool,
 ):
     if token is None:
         click.echo(f'ERROR: no token provided', err=True)
@@ -119,7 +132,7 @@ def import_collection(
 
     # Import the curated records
     curated_source = source / 'curated'
-    result = _load_records(
+    failed = _load_records(
         service_url=service_url or description['service_url'],
         collection=collection or description['name'],
         token=token,
@@ -129,33 +142,38 @@ def import_collection(
         ignore_errors=ignore_errors,
         session=session,
     )
-    if result != 0 and not ignore_errors:
-        return result
+    if failed and not ignore_errors:
+        if json_error_messages:
+            click.echo('\n'.join(failed))
+        sys.exit(1)
 
     # Import incoming areas
-    errors = 0
     for incoming_source in (source / 'incoming').glob('*'):
         label = incoming_source.name
         console.print(f'processing incoming area {label}')
 
-        result = _load_records(
-            service_url,
-            collection,
-            token,
-            incoming_source,
-            partial(incoming_write_record, label=label),
-            location_info=f'incoming area {label}',
-            session=session,
-            ignore_errors=ignore_errors,
+        failed.extend(
+            _load_records(
+                service_url,
+                collection,
+                token,
+                incoming_source,
+                partial(incoming_write_record, label=label),
+                location_info=f'incoming area {label}',
+                ignore_errors=ignore_errors,
+                session=session,
+            )
         )
 
-        if result != 0:
-            if ignore_errors:
-                errors += 1
-            else:
-                return result
+        if failed and not ignore_errors:
+            break
 
-    return int(errors > 0)
+    if failed:
+        if json_error_messages:
+            click.echo('\n'.join(failed))
+        sys.exit(1)
+
+    sys.exit(0)
 
 
 def _load_records(
@@ -165,30 +183,30 @@ def _load_records(
         source: Path,
         writer: Callable,
         location_info: str,
+        ignore_errors: bool,
         session: Session,
-        ignore_errors: bool = False,
-) -> int:
-    errors = 0
+) -> list:
+
+    failed = []
     for path in source.glob('*'):
         class_name = path.parts[-1]
-        result = _load_class_records(
-            service_url=service_url,
-            collection=collection,
-            token=token,
-            source=path,
-            writer=writer,
-            class_name=class_name,
-            location_info=location_info,
-            session=session,
-            ignore_errors=ignore_errors,
+        failed.extend(
+            _load_class_records(
+                service_url=service_url,
+                collection=collection,
+                token=token,
+                source=path,
+                writer=writer,
+                class_name=class_name,
+                location_info=location_info,
+                ignore_errors=ignore_errors,
+                session=session,
+            )
         )
-        if result != 0:
-            if ignore_errors:
-                errors += 1
-            else:
-                return result
+        if failed and not ignore_errors:
+            break
 
-    return int(errors > 0)
+    return failed
 
 
 def _load_class_records(
@@ -199,15 +217,17 @@ def _load_class_records(
         writer: Callable,
         class_name: str,
         location_info: str,
+        ignore_errors: bool,
         session: Session,
-        ignore_errors: bool = False,
-) -> int:
+) -> list:
 
     total = reduce(
         lambda s, path: s + (0 if path.is_dir() else 1),
         source.glob('**/*'),
         0,
     )
+
+    failed = []
     for path in track(
             source.glob('**/*'),
             description = f'processing {location_info}, class {class_name} ... ',
@@ -222,9 +242,9 @@ def _load_class_records(
             with path.open('rt') as file:
                 record = _file_reader[file_format.lower()](file)
         except Exception as e:
-            console.print(f'[red]Error[/red]: could not read {file_format}-file: {path}`: {e}')
+            _process_read_error(failed, file_format, path, str(e))
             if not ignore_errors:
-                return 1
+                return failed
             continue
 
         try:
@@ -237,14 +257,15 @@ def _load_class_records(
                 session=session,
             )
         except HTTPError as e:
-            console.print(f'[red]Error[/red]: could not write record with pid [green]{record["pid"]}[/green] of class `{class_name}` (file: [yellow]{path}[/yellow]) to: "{location_info}": {e} {e.response.text}')
+            _process_write_error(failed, record, class_name, collection, location_info, path, e.response.text)
             if not ignore_errors:
-                return 1
+                break
         except Exception as e:
-            console.print(f'[red]Error[/red]: could not write record with pid [green]{record["pid"]}[/green] of class `{class_name}` (file: [yellow]{path}[/yellow]) to: "{location_info}": {e}')
+            _process_write_error(failed, record, class_name, collection, location_info, path, str(e))
             if not ignore_errors:
-                return 1
-    return 0
+                break
+
+    return failed
 
 
 def _json_reader(
@@ -257,6 +278,53 @@ def _yaml_reader(
         file
 ):
     return yaml.load(file, Loader=yaml.SafeLoader)
+
+
+def _process_read_error(
+        container: list,
+        file_format: str,
+        path: Path,
+        message: str,
+):
+
+    console.print(f'[red]Error[/red]: could not read {file_format}-file: {path}`: {message}')
+    container.append(
+        json.dumps(
+            {
+                'status': 'error',
+                'operation': 'read',
+                'format': file_format,
+                'path': str(path),
+                'details': message,
+            }
+        )
+    )
+
+
+def _process_write_error(
+        container: list,
+        record: dict,
+        class_name: str,
+        collection: str,
+        location_info: str,
+        path: Path,
+        message: str,
+):
+
+    pid = record['pid']
+    console.print(f'[red]Error[/red]: could not write record with pid [green]{pid}[/green] of class `{class_name}` (file: [yellow]{path}[/yellow]) to: "{location_info} of collection {collection}": {message}')
+    container.append(
+        json.dumps(
+            {
+                'status': 'error',
+                'operation': 'write',
+                'pid': pid,
+                'collection': collection,
+                'path': str(path),
+                'details': message,
+            }
+        )
+    )
 
 
 _file_reader = {
