@@ -68,8 +68,8 @@ console = Console(file=sys.stderr)
          'area that is associated with the token. Can be '
          'combined with `-i/--incoming LABEL` or `-c/--curated` to delete all '
          'records of class CLASS from the incoming area `LABEL` or from the '
-         'curated area. Note: if neither `-c/--curated` nor `-i/--incoming` is '
-         'specified, the command cannot reliably determine which records are '
+         'curated area. Note: if neither `-c/--curated` nor `-i/--incoming LABEL` '
+         'is specified, the command cannot reliably determine which records are '
          'stored in the incoming area associated with a token and which '
          'records are stored in the curated area of the collection. This can '
          'lead to warnings about records that cannot be deleted. The command '
@@ -98,6 +98,18 @@ def cli(
     curator rights). If the option `-i/--incoming LABEL` is given, the records
     are deleted from the inbox specified by `LABEL` (this requires a token with
     curator rights).
+
+    Note: because the server overlays records from the inbox associated with
+    the token over records from the curated area in a `get-records` command
+    with neither `-c/--curated` nor `-i/--incoming LABEL`, the result of such
+    a `get-record` might contain a mix of records that are stored in the inbox
+    and records that are stored in the curated area. `delete-records` without
+    `-c/--curated` or `-i/--incoming LABEL` is only able to delete records that
+    are stored in the inbox associated with the token. This might lead to
+    warnings if one tries to delete all records return by a "plain"
+    `get-records`. A second pass of `delete-records` with `--curated` will
+    ensure that all records that all records that are returned by a plain
+    `get-records` are deleted (this second pass will require a CURATOR token).
     """
     try:
         return delete_records(

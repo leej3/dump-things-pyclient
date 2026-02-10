@@ -69,12 +69,18 @@ def cli(
         collection: str,
         ignore_errors,
 ):
-    """Import a collection from disk
+    """Import a collection or part of a collection from disk
 
     This command imports all records that are stored on disk in the directory
     SOURCE_DIR in the format that is created by `dtc export`. The records are
     stored in the dump-things service and the collection that are recorded in
     `SOURCE_DIR/description.json`.
+
+    The command is idempotent, there is no harm in executing the same command
+    on the same exported data twice. The command does not check for
+    "completeness" of an export. That allows also to import only a subset of
+    the exported classes by deleting those classes from the file-system that
+    should not be imported.
 
     A token with curator rights has to be provided.
     """

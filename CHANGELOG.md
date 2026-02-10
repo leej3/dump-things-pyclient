@@ -5,6 +5,10 @@
 - Add `dtc` subcommand `version`. `version ` prints the version of `dtc` and
   exits.
 
+## Improvements
+
+- Improve help messages of `dtc` subcommands `delete-records` and `import`.
+
 
 # 0.2.11 (2026-02-09)
 
