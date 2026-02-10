@@ -85,18 +85,20 @@ def cli(
     A token with curator rights has to be provided.
     """
     try:
-        return import_collection(
-            obj,
-            service_url,
-            collection,
-            source,
-            ignore_errors,
+        sys.exit(
+            import_collection(
+                obj,
+                service_url,
+                collection,
+                source,
+                ignore_errors,
+            )
         )
     except HTTPError as e:
         click.echo(f'ERROR: {e}: {e.response.text}', err=True)
     except ValueError as e:
         click.echo(f'ERROR: {e}', err=True)
-    return 1
+    sys.exit(1)
 
 
 def import_collection(
