@@ -107,9 +107,9 @@ def cli(
             )
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
+        console.print(f'[red]Error[/red]: {e}: {e.response.text}')
     except ValueError as e:
-        click.echo(f'ERROR: {e}', err=True)
+        console.print(f'[red]Error[/red]: {e}')
     sys.exit(1)
 
 
@@ -122,7 +122,7 @@ def import_collection(
         json_error_messages: bool,
 ):
     if token is None:
-        click.echo(f'ERROR: no token provided', err=True)
+        console.print(f'[red]Error[/red]: no token provided')
         return 1
 
     with (source / 'description.json').open() as description_file:
