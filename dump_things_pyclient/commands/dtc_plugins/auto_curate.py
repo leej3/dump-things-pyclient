@@ -111,25 +111,27 @@ def cli(
     A token is required and will be used to authenticate the requests.
     The token must have curator-rights."""
     try:
-        return auto_curate(
-            obj,
-            service_url,
-            collection,
-            destination_service_url,
-            destination_collection,
-            destination_token,
-            pid,
-            exclude,
-            include,
-            list_labels,
-            list_records,
-            dry_run,
+        sys.exit(
+            auto_curate(
+                obj,
+                service_url,
+                collection,
+                destination_service_url,
+                destination_collection,
+                destination_token,
+                pid,
+                exclude,
+                include,
+                list_labels,
+                list_records,
+                dry_run,
+            )
         )
     except HTTPError as e:
         console.print(
             f'[red]Error[/red]: {e}: {e.response.text}',
         )
-    return 1
+    sys.exit(1)
 
 
 def auto_curate(
@@ -278,7 +280,7 @@ def auto_curate(
                 )
             except HTTPError as e:
                 console.print(
-                    f'[red]Error[/red]: writing record with pid {record["pid"]} failed: {e}: {e.response.text}',
+                    f'[red]Error[/red]: writing record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
                 )
                 return 1
 
@@ -294,7 +296,7 @@ def auto_curate(
                 )
             except HTTPError as e:
                 console.print(
-                    f'[red]ERROR[/red]: deleting record with pid {record["pid"]} failed: {e}: {e.response.text}',
+                    f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
                 )
                 return 1
 

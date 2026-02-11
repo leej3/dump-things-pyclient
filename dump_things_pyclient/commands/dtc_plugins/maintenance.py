@@ -47,15 +47,17 @@ def cli(
 
     This command expects a server version >= 5.4.0"""
     try:
-        return maintenance(
-            obj,
-            service_url,
-            collection,
-            active,
+        sys.exit(
+            maintenance(
+                obj,
+                service_url,
+                collection,
+                active,
+            )
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
-    return 1
+        click.echo(f'[red]Error[/red]: {e}: {e.response.text}')
+    sys.exit(1)
 
 
 def maintenance(
@@ -63,7 +65,7 @@ def maintenance(
         service_url: str,
         collection: str,
         active: bool,
-):
+) -> int:
     token = obj
     if token is None:
         console.print('[red]Error[/red]: no token provided')

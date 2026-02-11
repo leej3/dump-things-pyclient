@@ -1,5 +1,7 @@
 import json
+import sys
 
+from rich.console import Console
 import rich_click as click
 
 from ...communicate import (
@@ -11,6 +13,8 @@ from ...communicate import (
 
 
 subcommand_name = 'clean-incoming'
+
+console = Console(file=sys.stderr)
 
 
 @click.command(short_help='Remove records from an inbox of a dump-things collection')
@@ -48,16 +52,18 @@ def cli(
     A token with curator rights has to be provided.
     """
     try:
-        return clean_incoming(
-            obj,
-            service_url,
-            collection,
-            inbox_label,
-            list_only,
+        sys.exit(
+            clean_incoming(
+                obj,
+                service_url,
+                collection,
+                inbox_label,
+                list_only,
+            )
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
-    return 1
+        console.print(f'[red]Error[/red]: {e}: {e.response.text}')
+    sys.exit(1)
 
 
 def clean_incoming(
@@ -69,7 +75,7 @@ def clean_incoming(
 ):
     token = obj
     if token is None:
-        click.echo('ERROR: token not provided', err=True)
+        console.print('[red]Error[/red]: no token provided')
         return 1
 
     session = get_session()

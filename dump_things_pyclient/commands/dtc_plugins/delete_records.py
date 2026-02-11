@@ -75,6 +75,15 @@ console = Console(file=sys.stderr)
          'lead to warnings about records that cannot be deleted. The command '
          'will print a list of all PIDs that could not be deleted.',
 )
+@click.option(
+    '--json-error-messages',
+    default=False,
+    is_flag=True,
+    help='if this flag is given, output information about failed delete '
+         'operations to stdout. The format is JSONL (JSON lines), each JSON '
+         'record contains the detailed error message, the PID of the record '
+         'that could not be deleted.'
+)
 def cli(
         obj,
         service_url,
@@ -84,6 +93,7 @@ def cli(
         incoming,
         ignore_errors,
         class_name,
+        json_error_messages,
 ):
     """Delete records from a collection on a dump-things-service
 
@@ -112,7 +122,7 @@ def cli(
     `get-records` are deleted (this second pass will require a CURATOR token).
     """
     try:
-        return delete_records(
+        sys.exit(delete_records(
             obj,
             service_url,
             collection,
@@ -121,10 +131,11 @@ def cli(
             incoming,
             ignore_errors,
             class_name,
-        )
+            json_error_messages,
+        ))
     except HTTPError as e:
         console.print(f'[red]Error[/red]: {e}: {e.response.text}')
-    return 1
+    sys.exit(1)
 
 
 def delete_records(
@@ -136,6 +147,7 @@ def delete_records(
         incoming,
         ignore_errors,
         class_name,
+        json_error_messages,
 ):
     if incoming and curated:
         console.print('[red]Error[/red]: -i/--incoming and -c/--curated are mutually exclusive')
@@ -189,7 +201,8 @@ def delete_records(
         if not pids:
             pids = sys.stdin
 
-    result = []
+    return_code = 0
+    errors = []
     explanation = False
     for pid in track(pids, console=console):
         try:
@@ -207,17 +220,23 @@ def delete_records(
                         f'not in the incoming area associated with the provided token. To delete such records, '
                         f'use the option -c/--curated.[/yellow]'
                     )
-                    result.append(pid)
                 console.print(f'[yellow]Warning[/yellow]: could not delete record with pid [green]{pid}[/green]: {e}: {e.response.text}')
-                continue
+                _append_error(errors, e, pid, collection)
+                return_code = 1
+                if ignore_errors:
+                    continue
+                break
+
             console.print(f'[red]Error[/red]: could not delete record with pid [green]{pid}[/green]: {e}, {e.response.text}')
+            _append_error(errors, e, pid, collection)
+            return_code = 1
             if ignore_errors:
                 continue
-            return 1
+            break
 
-    if result:
-        click.echo('\n'.join(result))
-    return 0
+    if errors and json_error_messages:
+        click.echo('\n'.join(errors))
+    return return_code
 
 
 def _get_pids_for_class(
@@ -239,5 +258,23 @@ def _get_pids_for_class(
         operation(
             class_name=class_name,
             **kwargs,
+        )
+    )
+
+
+def _append_error(
+        container: list,
+        e: HTTPError,
+        pid: str,
+        collection: str,
+):
+    container.append(
+        json.dumps(
+            {
+            'status': 'error',
+            'pid': pid,
+            'collection': collection,
+            'details': e.response.text,
+            }
         )
     )

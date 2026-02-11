@@ -1,6 +1,9 @@
 import json
+import sys
+
 
 import rich_click as click
+from rich.console import Console
 
 from ...communicate import (
     HTTPError,
@@ -10,6 +13,8 @@ from ...communicate import (
 
 
 subcommand_name = 'list-incoming'
+
+console = Console(file=sys.stderr)
 
 
 @click.command(short_help='List inboxes of a dump-things collection')
@@ -42,15 +47,17 @@ def cli(
     A token with curator rights has to be provided.
     """
     try:
-        return list_incoming(
-            obj,
-            service_url,
-            collection,
-            show_records,
+        sys.exit(
+            list_incoming(
+                obj,
+                service_url,
+                collection,
+                show_records,
+            )
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
-    return 1
+        console.print(f'[red]Error[/red]: {e}: {e.response.text}')
+    sys.exit(1)
 
 
 def list_incoming(
@@ -58,7 +65,7 @@ def list_incoming(
         service_url,
         collection,
         show_records,
-):
+) -> int:
     token = obj
     if token is None:
         click.echo('ERROR: token not provided', err=True)
