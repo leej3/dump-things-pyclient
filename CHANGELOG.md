@@ -5,6 +5,12 @@
 - Add `dtc` subcommand `version`. `version ` prints the version of `dtc` and
   exits.
 
+- Add the option `--json-error-messages` to `dtc` subcommands: `export`,
+  `import`, and `delete-records`.
+
+- Ensure that all `dtc` subcommands return an non-zero exit status on error.
+  
+
 ## Improvements
 
 - Improve help messages of `dtc` subcommands `delete-records` and `import`.
