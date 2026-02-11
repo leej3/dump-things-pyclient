@@ -117,8 +117,8 @@ def cli(
         )
     except HTTPError as e:
         console.print(f'[red]Error[/red]: {e}: {e.response.text}')
-    #except Exception as e:
-    #    console.print(f'[red]Error[/red]: {e}')
+    except ValueError as e:
+        console.print(f'[red]Error[/red]: {e}')
     sys.exit(1)
 
 
