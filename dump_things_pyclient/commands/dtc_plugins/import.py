@@ -120,7 +120,8 @@ def import_collection(
         source: Path,
         ignore_errors: bool,
         json_error_messages: bool,
-):
+) -> int:
+
     if token is None:
         console.print(f'[red]Error[/red]: no token provided')
         return 1
@@ -171,9 +172,9 @@ def import_collection(
     if failed:
         if json_error_messages:
             click.echo('\n'.join(failed))
-        sys.exit(1)
+        return 1
 
-    sys.exit(0)
+    return 0
 
 
 def _load_records(
