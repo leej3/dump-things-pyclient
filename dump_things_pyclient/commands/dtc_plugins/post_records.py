@@ -65,17 +65,15 @@ def cli(
     A token is required and will be used to authenticate the requests.
     If the `--curated`-option is provided, the token must have
     curator-rights."""
-    try:
-        return post_records(
+    sys.exit(
+        post_records(
             obj,
             service_url,
             collection,
             cls,
             curated,
         )
-    except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
-    return 1
+    )
 
 
 def post_records(
@@ -84,7 +82,7 @@ def post_records(
         collection,
         cls,
         curated,
-):
+) -> int:
     token = obj
     if token is None:
         console.print('[red]Error[/red]: No token provided')
