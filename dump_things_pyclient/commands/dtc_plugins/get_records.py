@@ -132,25 +132,27 @@ def cli(
     to be provided.
     """
     try:
-        return get_records(
-            obj,
-            service_url,
-            collection,
-            cls,
-            format_,
-            pid,
-            incoming,
-            curated,
-            matching,
-            page_size,
-            first_page,
-            last_page,
-            stats,
-            pagination,
+        sys.exit(
+            get_records(
+                obj,
+                service_url,
+                collection,
+                cls,
+                format_,
+                pid,
+                incoming,
+                curated,
+                matching,
+                page_size,
+                first_page,
+                last_page,
+                stats,
+                pagination,
+            )
         )
     except HTTPError as e:
         console.print(f'[red]Error[/red]: {e}: {e.response.text}')
-    return 1
+    sys.exit(1)
 
 
 def get_records(
@@ -168,7 +170,7 @@ def get_records(
         last_page,
         stats,
         pagination,
-):
+) -> int:
     token = obj
 
     if token is None:
@@ -219,7 +221,7 @@ def get_records(
         else:
             kwargs['format'] = format_
             result = collection_read_record_with_pid(**kwargs)
-        print(json.dumps(result, ensure_ascii=False))
+        click.echo(json.dumps(result, ensure_ascii=False))
         return 0
 
     elif cls:
