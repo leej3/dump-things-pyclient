@@ -81,20 +81,22 @@ def cli(
 
     """
     try:
-        return read_pages(
-            obj,
-            url,
-            page_size,
-            first_page,
-            last_page,
-            stats,
-            format_,
-            matching,
-            pagination,
+        sys.exit(
+            read_pages(
+                obj,
+                url,
+                page_size,
+                first_page,
+                last_page,
+                stats,
+                format_,
+                matching,
+                pagination,
+            )
         )
     except HTTPError as e:
-        click.echo(f'ERROR: {e}: {e.response.text}', err=True)
-    return 1
+        console.print(f'[red]Error[/red]: {e}: {e.response.text}')
+    sys.exit(1)
 
 
 def read_pages(
@@ -107,7 +109,7 @@ def read_pages(
         format_,
         matching,
         pagination,
-):
+) -> int:
     token = obj
 
     if token is None:
