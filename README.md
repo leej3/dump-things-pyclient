@@ -126,14 +126,16 @@ By default, the records will be deleted from the inbox associated with the token
 rights). If the option `-i/--incoming LABEL` is given, the records are deleted from the inbox specified by `LABEL` (this requires a token with curator rights).
 
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ --curated        -c         delete record from the curated area of the collection. (Note: requires a token with curator rights)                                                                                                  │
-│ --incoming       -i  LABEL  delete from the collection's inbox with label LABEL, if LABEL is "-", return labels of all collection inboxes and exit                                                                               │
-│ --ignore-errors             ignore errors when deleting a pid and continue with remaining pids                                                                                                                                   │
-│ --class          -C  CLASS  delete ALL records of class CLASS from the collection's incoming area that is associated with the token. Can be combined with `-i/--incoming LABEL` or `-c/--curated` to delete all records of class │
-│                             CLASS from the incoming area `LABEL` or from the curated area. Note: if neither `-c/--curated` nor `-i/--incoming` is specified, the command cannot reliably determine which records are stored in   │
-│                             the incoming area associated with a token and which records are stored in the curated area of the collection. This can lead to warnings about records that cannot be deleted. The command will print │
-│                             a list of all PIDs that could not be deleted.                                                                                                                                                        │
-│ --help                      Show this message and exit.                                                                                                                                                                          │
+│ --curated              -c         delete record from the curated area of the collection. (Note: requires a token with curator rights)                                                                                            │
+│ --incoming             -i  LABEL  delete from the collection's inbox with label LABEL, if LABEL is "-", return labels of all collection inboxes and exit                                                                         │
+│ --ignore-errors                   ignore errors when deleting a pid and continue with remaining pids                                                                                                                             │
+│ --class                -C  CLASS  delete ALL records of class CLASS from the collection's incoming area that is associated with the token. Can be combined with `-i/--incoming LABEL` or `-c/--curated` to delete all records of │
+│                                   class CLASS from the incoming area `LABEL` or from the curated area. Note: if neither `-c/--curated` nor `-i/--incoming LABEL` is specified, the command cannot reliably determine which       │
+│                                   records are stored in the incoming area associated with a token and which records are stored in the curated area of the collection. This can lead to warnings about records that cannot be     │
+│                                   deleted. The command will print a list of all PIDs that could not be deleted.                                                                                                                  │
+│ --json-error-messages             if this flag is given, output information about failed delete operations to stdout. The format is JSONL (JSON lines), each JSON record contains the detailed error message, the PID of the     │
+│                                   record that could not be deleted.                                                                                                                                                              │
+│ --help                            Show this message and exit.                                                                                                                                                                    │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -151,10 +153,12 @@ Export the curated area and the inboxes of a collection to the file system.
  A token with curator rights has to be provided.                                                                                                                                                                                    
                                                                                                                                                                                                                                     
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ --format            -f  [json|yaml]  select output format for the exported records (default: json)                                                                                                                               │
-│ --ignore-errors                      ignore records with missing `schema_type` instead of raising an error                                                                                                                       │
-│ --keep-schema-type  -k               keep `schema_type`-attribute in records on file-system. By default the schema_type-attribute is removed because the class is encoded in the storage path of the records.                    │
-│ --help                               Show this message and exit.                                                                                                                                                                 │
+│ --format               -f  [json|yaml]  select output format for the exported records (default: json)                                                                                                                            │
+│ --ignore-errors                         ignore records with missing `schema_type` instead of raising an error                                                                                                                    │
+│ --keep-schema-type     -k               keep `schema_type`-attribute in records on file-system. By default the schema_type-attribute is removed because the class is encoded in the storage path of the records.                 │
+│ --json-error-messages                   if this flag is given, output information about failed read or write operations to stdout. The format is JSONL (JSON lines), each JSON record contains the operation type (read, write), │
+│                                         a detailed error message, and additional context dependent information, e.g., the PID of the record that could not be written to the file system.                                        │
+│ --help                                  Show this message and exit.                                                                                                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -200,10 +204,12 @@ Export the curated area and the inboxes of a collection to the file system.
  A token with curator rights has to be provided.                                                                                                                                                                                    
                                                                                                                                                                                                                                     
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ --service-url    -s  SERVICE_URL  use the service SERVICE_URL instead of the service URL that is stored in `SOURCE_DIR/description.json`                                                                                         │
-│ --collection     -c  COLLECTION   use the collection name COLLECTION instead of the collection name that is stored in `SOURCE_DIR/description.json`                                                                              │
-│ --ignore-errors                   log errors an continue import instead of raising an exception                                                                                                                                  │
-│ --help                            Show this message and exit.                                                                                                                                                                    │
+│ --service-url          -s  SERVICE_URL  use the service SERVICE_URL instead of the service URL that is stored in `SOURCE_DIR/description.json`                                                                                   │
+│ --collection           -c  COLLECTION   use the collection name COLLECTION instead of the collection name that is stored in `SOURCE_DIR/description.json`                                                                        │
+│ --ignore-errors                         log errors an continue import instead of raising an exception                                                                                                                            │
+│ --json-error-messages                   if this flag is given, output information about failed read or write operations to stdout. The format is JSONL (JSON lines), each JSON record contains the operation type (read, write), │
+│                                         a detailed error message, and additional context dependent information, e.g., the PID of the record that could not be posted to the collection.                                          │
+│ --help                                  Show this message and exit.                                                                                                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 

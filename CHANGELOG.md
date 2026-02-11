@@ -1,8 +1,8 @@
-# 0.2.12 (2026-XX-XX)
+# 0.2.12 (2026-02-11)
 
 ## New features
 
-- Add `dtc` subcommand `version`. `version ` prints the version of `dtc` and
+- Add `dtc` subcommand `version`. `version` prints the version of `dtc` and
   exits.
 
 - Add the option `--json-error-messages` to `dtc` subcommands: `export`,
