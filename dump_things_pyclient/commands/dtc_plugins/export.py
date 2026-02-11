@@ -71,6 +71,16 @@ console = Console(file=sys.stderr)
          'schema_type-attribute is removed because the class is encoded in the '
          'storage path of the records.'
 )
+@click.option(
+    '--json-error-messages',
+    default=False,
+    is_flag=True,
+    help='if this flag is given, output information about failed read or write '
+         'operations to stdout. The format is JSONL (JSON lines), each JSON '
+         'record contains the operation type (read, write), a detailed error '
+         'message, and additional context dependent information, e.g., the PID '
+         'of the record that could not be written to the file system.'
+)
 def cli(
         obj: Any,
         service_url: str,
@@ -79,6 +89,7 @@ def cli(
         output_format: str,
         ignore_errors: bool,
         keep_schema_type: bool,
+        json_error_messages: bool,
 ):
     """Export a collection to disk
 
@@ -92,20 +103,23 @@ def cli(
     A token with curator rights has to be provided.
     """
     try:
-        return export(
-            obj,
-            service_url,
-            collection,
-            destination,
-            output_format,
-            ignore_errors,
-            keep_schema_type,
+        sys.exit(
+            export(
+                obj,
+                service_url,
+                collection,
+                destination,
+                output_format,
+                ignore_errors,
+                keep_schema_type,
+                json_error_messages,
+            )
         )
     except HTTPError as e:
         console.print(f'[red]Error[/red]: {e}: {e.response.text}')
-    except Exception as e:
-        console.print(f'[red]Error[/red]: {e}')
-    return 1
+    #except Exception as e:
+    #    console.print(f'[red]Error[/red]: {e}')
+    sys.exit(1)
 
 
 def export(
@@ -116,7 +130,8 @@ def export(
         output_format: str,
         ignore_errors: bool,
         keep_schema_type: bool,
-):
+        json_error_messages: bool,
+) -> int:
     token = obj
 
     if token is None:
@@ -125,10 +140,10 @@ def export(
 
     session = get_session()
     server_info = server(service_url, session=session)
-    collection_info = ([c for c in server_info['collections'] if c['name'] == collection] or None)[0]
+    collection_info = ([c for c in server_info['collections'] if c['name'] == collection] or [None])[0]
 
     if not collection_info:
-        console.print(f'[red]Error[/red]: no collection {collection} on service')
+        console.print(f'[red]Error[/red]: no such collection: {collection}')
         return 1
 
     description = {
@@ -148,7 +163,7 @@ def export(
     curated_destination.mkdir()
 
     console.print('Exporting records from curated area')
-    _store_records(
+    failed = _store_records(
         curated_read_records(
             service_url=service_url,
             collection=collection,
@@ -172,20 +187,27 @@ def export(
         console.print(f'Exporting records from incoming area: {label}')
         incoming_destination = destination / 'incoming' / label
         incoming_destination.mkdir(parents=True, exist_ok=False)
-        _store_records(
-            incoming_read_records(
-                service_url=service_url,
-                collection=collection,
-                label=label,
-                token=token,
-                session=session,
-            ),
-            incoming_destination,
-            output_format,
-            ignore_errors,
-            keep_schema_type,
-            source_name=f'incoming area: {label}'
+        failed.extend(
+            _store_records(
+                incoming_read_records(
+                    service_url=service_url,
+                    collection=collection,
+                    label=label,
+                    token=token,
+                    session=session,
+                ),
+                incoming_destination,
+                output_format,
+                ignore_errors,
+                keep_schema_type,
+                source_name=f'incoming area: {label}'
+            )
         )
+
+    if failed:
+        if json_error_messages:
+            click.echo('\n'.join(failed))
+        return 1
 
     return 0
 
@@ -197,25 +219,29 @@ def _store_records(
         ignore_errors: bool,
         keep_schema_type: bool,
         source_name: str,
-):
-    created_dirs = set()
+) -> list:
 
-    # Get the first result from the source to determine the total number
-    # of records.
+    if output_format not in writer:
+        msg = f'unsupported output format: {output_format}'
+        raise ValueError(msg)
+
+    created_dirs = set()
+    failed = []
+
+    # Get the first result from the source to determine the total number of records.
     try:
         first_tuple = next(source)
     except StopIteration:
-        return
+        return failed
 
     total = first_tuple[4]
     for record, _, _, _, _ in track(chain([first_tuple], source), total=total, console=console):
         schema_type = record.get('schema_type', None)
         if schema_type is None:
+            _handle_schema_type_error(failed, record, source_name)
             if ignore_errors:
-                console.print(f'[red]Error[/red]: no `schema type` in record [red]{record["pid"]}[/red] in {source_name}')
                 continue
-            msg = f'no `schema_type` in record {record["pid"]}'
-            raise ValueError(msg)
+            break
 
         class_name = _de_prefix(schema_type)
         if not keep_schema_type:
@@ -230,15 +256,13 @@ def _store_records(
             file_dir.mkdir(parents=True, exist_ok=False)
             created_dirs.add(file_dir)
 
-        try:
-            writer[output_format](
-                file_dir=file_dir,
-                file_name=file_name,
-                record=record,
-            )
-        except KeyError as e:
-            msg = f'unsupported output format: {output_format}'
-            raise ValueError(msg)
+        writer[output_format](
+            file_dir=file_dir,
+            file_name=file_name,
+            record=record,
+        )
+
+    return failed
 
 
 def _de_prefix(
@@ -259,6 +283,24 @@ def _hash_p3(
 ) -> tuple[str, str]:
     hex_digest = _get_hex_digest(pid)
     return hex_digest[:3], hex_digest[3:]
+
+
+def _handle_schema_type_error(
+        container: list,
+        record: dict,
+        source_name: str,
+):
+    console.print(f'[red]Error[/red]: no `schema type` in record [red]{record["pid"]}[/red] in {source_name}')
+    container.append(
+        json.dumps(
+            {
+                'status': 'error',
+                'pid': record['pid'],
+                'source': source_name,
+                'message': f'no `schema type` in record {record["pid"]}',
+            }
+        )
+    )
 
 
 def write_json(
