@@ -38,6 +38,7 @@ This project provides the CLI command `dtc`. `dtc` has a number of subcommands:
 - maintenance: activate or deactivate maintenance mode on a collection
 - post-records: post records to an inbox or the curated area of a collection
 - read-pages: read records from collection, curated area of a collection, or specific inboxes
+- version: show the version of `dtc`
 
 Most commands require a token, all commands accept a token. Tokens are provided
 to `dtc` with the option `--token` proceeding the subcommand.
