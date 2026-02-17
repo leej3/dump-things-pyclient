@@ -17,7 +17,7 @@ or quite reckless.
 ## Installation
 
 The tools are published as pypi-project `dump-things-pyclient`. Install it, e.g.,
-via `pid` (preferably in a virtual environment):
+via `pip` (preferably in a virtual environment):
 
 ```
 pip install dump-things-pyclient
