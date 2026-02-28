@@ -2,10 +2,7 @@ import json
 import logging
 import re
 import sys
-from itertools import (
-    count,
-    chain,
-)
+from itertools import chain
 from typing import (
     cast,
     Iterable,
@@ -216,13 +213,10 @@ def auto_curate(
             continue
 
         # Get the first entry an all other entries
-        for index, (record, _, _, _, total) in track(
-                zip(
-                    count(),
-                    chain(
-                        [(first_record, None, None, None, None)],
-                        cast(Iterable, record_source),
-                    ),
+        for record, _, _, _, total in track(
+                chain(
+                    [(first_record, None, None, None, None)],
+                    cast(Iterable, record_source),
                 ),
                 description=f'processing [green]{label}[/green]',
                 total=total,
