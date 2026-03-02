@@ -1,3 +1,14 @@
+
+## New features
+
+- The `dtc` subcommand `post-records` now accepts the class name `*`. If this
+  class name is given, it will try to infer the class name from the
+  `schema_type` property of the input records. The command also got the new
+  options `--ignore-errors` and `--dry-run`.
+
+
+
+
 # 0.2.12 (2026-02-11)
 
 ## New features

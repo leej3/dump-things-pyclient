@@ -22,6 +22,7 @@ from ...communicate import (
     incoming_read_records,
     server,
 )
+from .common.prefix import de_prefix
 
 
 subcommand_name = 'export'
@@ -243,7 +244,7 @@ def _store_records(
                 continue
             break
 
-        class_name = _de_prefix(schema_type)
+        class_name = de_prefix(schema_type)
         if not keep_schema_type:
             del record['schema_type']
 
@@ -263,12 +264,6 @@ def _store_records(
         )
 
     return failed
-
-
-def _de_prefix(
-        name: str,
-):
-    return name.split(':', 1)[-1]
 
 
 def _get_hex_digest(
