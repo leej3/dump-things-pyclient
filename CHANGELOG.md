@@ -6,7 +6,13 @@
   `schema_type` property of the input records. The command also got the new
   options `--ignore-errors` and `--dry-run`.
 
-
+- The `dtc` subcommand `auto-curate` has the new option
+  `--change set CHANGE_SET_DIR`. If provided, `auto-curate` will generate a
+  git repository in `CHANGE_SET_DIR` that contains the that changes that
+  would be introduced by the curation in thw git worktree. The change set
+  directory contains one directory layer to separate incoming areas. Within
+  the individual incoming area directories, incoming records are stored in a
+  flat hierarchy with their PIDs as filenames.
 
 
 # 0.2.12 (2026-02-11)
