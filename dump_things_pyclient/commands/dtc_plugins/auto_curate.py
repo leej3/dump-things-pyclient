@@ -63,8 +63,7 @@ stl_info = False
     '--change-set',
     metavar='CHANGE_SET_DIR',
     help='write a change set to the specified directory instead of modifying data on a server, a change set reflects all changes that would be performed in the destination collection are stored (as git-repo with modifications). '
-         '`annotations` are not included in the change set. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error. If --change-set is provided, '
-         '--destination-service-url, --destination-collection, and --destination-token must not be provided.',
+         '`annotations` are not included in the change set. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error',
     type=click.Path(
         exists=False,
         file_okay=False,
@@ -73,6 +72,26 @@ stl_info = False
         allow_dash=False,
         path_type=Path,
     ),
+)
+@click.option(
+    '--post-change-set',
+    metavar='CHANGE_SET_DIR',
+    help='read the change set at CHANGE_SET_DIR and post it to the curated area of the given destination server and collection. If --post-change-set is provided, '
+         '--change-set must not be provided',
+    type=click.Path(
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        writable=True,
+        allow_dash=False,
+        path_type=Path,
+    ),
+)
+@click.option(
+    '--add-annotations',
+    help='add annotations when posting a change set. If --post-change-set is not provided, this flag is ignored (true by default)',
+    default=True,
+    is_flag=True,
 )
 @click.option(
     '--pid', '-p',
@@ -115,6 +134,8 @@ def cli(
         destination_collection,
         destination_token,
         change_set,
+        post_change_set,
+        add_annotations,
         pid,
         exclude,
         include,
@@ -139,6 +160,8 @@ def cli(
                 destination_collection,
                 destination_token,
                 change_set,
+                post_change_set,
+                add_annotations,
                 pid,
                 exclude,
                 include,
@@ -162,6 +185,8 @@ def auto_curate(
         destination_collection,
         destination_token,
         change_set,
+        post_change_set,
+        add_annotations,
         pid,
         exclude,
         include,
@@ -176,8 +201,8 @@ def auto_curate(
         return 1
 
     if change_set:
-        if destination_collection or destination_service_url or destination_token:
-            console.print(f'[red]Error[/red]: --change-set must not specified together with --destination-collection, --destination-service-url, or --destination-token')
+        if post_change_set:
+            console.print(f'[red]Error[/red]: --change-set and --post-change-set must not be specified together')
             return 1
 
         if change_set.exists():
@@ -200,6 +225,20 @@ def auto_curate(
     if destination_token is None:
         destination_token = curator_token
 
+    session = get_session()
+
+    if post_change_set:
+        result = _post_change_set(
+            post_change_set,
+            destination_service_url=destination_service_url,
+            destination_collection=destination_collection,
+            destination_token=destination_token,
+            add_annotations=add_annotations,
+            dry_run=dry_run,
+            session=session,
+        )
+        return result
+
     output = None
 
     # If --list-labels and --list-records are provided, keep only the latter,
@@ -213,7 +252,6 @@ def auto_curate(
     if list_labels:
         output = []
 
-    session = get_session()
     all_labels = incoming_read_labels(
         service_url=service_url,
         collection=collection,
@@ -273,8 +311,7 @@ def auto_curate(
                 dry_run=dry_run,
                 session=session,
             )
-            if result != 0:
-                return result
+            return result
 
         elif list_records:
             output[label] = [record for record, _, _, _, _, in final_record_source]
@@ -326,6 +363,7 @@ def _curate_records(
 
         class_name = _get_class_name(record)
         if class_name is None:
+            console.print(f'[yellow]Warning[/yellow]: could not determine class in record [yellow]{record["pid"]}[/yellow], ignoring it.')
             continue
 
         if dry_run:
@@ -489,3 +527,57 @@ def _update_change_set(
 
 def _pid_to_filename(pid: str) -> str:
     return pid.replace('-', '--').replace('/', '-_')
+
+
+def _post_change_set(
+        post_change_set: Path,
+        destination_service_url: str,
+        destination_collection: str,
+        destination_token: str,
+        add_annotations: bool,
+        dry_run: bool,
+        session: Session,
+):
+    for match in post_change_set.glob('records/*/*'):
+        try:
+            record = json.loads(match.read_text())
+        except json.JSONDecodeError as jde:
+            console.print(f'[yellow]Warning[/yellow]: JSON error: {jde} at [yellow]{match}[/yellow], ignoring it.')
+            continue
+
+        label, file_name = match.parts[-2:]
+        if add_annotations:
+            annotation_file = post_change_set / 'annotations' / label / file_name
+            try:
+                annotations = json.loads(annotation_file.read_text())
+            except json.JSONDecodeError as jde:
+                console.print(f'[yellow]Warning[/yellow]: JSON error: {jde} at [yellow]{annotation_file}[/yellow], ignoring record.')
+                continue
+            record['annotations'] = annotations
+
+        class_name = _get_class_name(record)
+        if class_name is None:
+            console.print(f'[yellow]Warning[/yellow]: could not determine class of record [yellow]{record["pid"]}[/yellow], ignoring it.')
+            continue
+
+        if dry_run:
+            console.print(f'[DRY_RUN]:WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
+            continue
+
+        # Store record in destination collection
+        try:
+            curated_write_record(
+                service_url=destination_service_url,
+                collection=destination_collection,
+                class_name=class_name,
+                record=record,
+                token=destination_token,
+                session=session,
+            )
+        except HTTPError as e:
+            console.print(
+                f'[red]Error[/red]: writing record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+            )
+            return 1
+
+    return 0
