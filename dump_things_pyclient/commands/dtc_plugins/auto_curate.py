@@ -185,10 +185,10 @@ def auto_curate(
                 console.print(f'[red]Error[/red]: {change_set} already exists and is not empty')
                 return 1
         else:
-            change_set.mkdir()
             if dry_run:
-                console.print(f'INITIALIZING GIT REPO: {change_set}')
+                console.print(f'[DRY_RUN]:INITIALIZING GIT REPO: {change_set}')
             else:
+                change_set.mkdir()
                 subprocess.run(['git', 'init', str(change_set)], check=1)
 
     if destination_collection is None:
@@ -329,8 +329,8 @@ def _curate_records(
             continue
 
         if dry_run:
-            console.print(f'WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
-            console.print(f'DELETE record [green]"{record["pid"]}"[/green] from inbox "{label}" of collection "{collection}" on "{service_url}"')
+            console.print(f'[DRY_RUN]:WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
+            console.print(f'[DRY_RUN]:DELETE record [green]"{record["pid"]}"[/green] from inbox "{label}" of collection "{collection}" on "{service_url}"')
             continue
 
         # Store record in destination collection
@@ -408,7 +408,10 @@ def _update_change_set(
         session: Session,
 ) -> int:
     label_dir = change_set / label
-    label_dir.mkdir(parents=True, exist_ok=True)
+    if dry_run:
+        console.print(f'[DRY_RUN]:CREATING LABEL DIRECTORY: {label_dir}')
+    else:
+        label_dir.mkdir(parents=True, exist_ok=True)
 
     for record, _, _, _, _ in source:
         if pid:
@@ -423,9 +426,6 @@ def _update_change_set(
             continue
 
         file_path = label_dir / _pid_to_filename(record['pid'])
-        if dry_run:
-            console.print(f'STORE record [green]"{record["pid"]}"[/green] of class "{class_name}" from inbox {label} at "{file_path.resolve()}"')
-            continue
 
         # Fetch the current curated record from the destination, delete its
         # annotations, write it to a file, and add the file to git.
@@ -438,22 +438,38 @@ def _update_change_set(
         )
         if existing_record:
             existing_record.pop('annotations', None)
-            file_path.write_text(
-                json.dumps(existing_record, ensure_ascii=False),
-                encoding='utf8'
-            )
+            if dry_run:
+                console.print(f'[DRY_RUN]:STORE existing record [green]"{record["pid"]}"[/green] of class "{class_name}" from curated area at "{file_path.resolve()}"')
+            else:
+                file_path.write_text(
+                    json.dumps(existing_record, ensure_ascii=False),
+                    encoding='utf8'
+                )
         else:
-            file_path.write_text('null\n')
+            if dry_run:
+                console.print(f'[DRY_RUN]:STORE "null" at "{file_path.resolve()}"')
+            else:
+                file_path.write_text('null\n')
+
+        if dry_run:
+            console.print(f'[DRY_RUN]:GIT ADD {file_path}')
+        else:
             subprocess.run(['git', 'add', str(file_path)], cwd=change_set, check=True)
 
         # Write the new record without annotations to disk
         record.pop('annotations', None)
-        file_path.write_text(
-            json.dumps(record, ensure_ascii=False),
-            encoding='utf8'
-        )
+        if dry_run:
+            console.print(f'[DRY_RUN]:STORE new record [green]"{record["pid"]}"[/green] of class "{class_name}" from inbox {label} at "{file_path.resolve()}"')
+        else:
+            file_path.write_text(
+                json.dumps(record, ensure_ascii=False),
+                encoding='utf8'
+            )
 
-    subprocess.run(['git', 'commit', '-m', 'commit curated state'], cwd=change_set, check=True)
+    if dry_run:
+        console.print(f'[DRY_RUN]:GIT COMMIT in {change_set}')
+    else:
+        subprocess.run(['git', 'commit', '-m', 'commit curated state'], cwd=change_set, check=True)
     return 0
 
 
