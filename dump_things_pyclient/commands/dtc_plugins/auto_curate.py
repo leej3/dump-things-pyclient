@@ -1,19 +1,23 @@
 import json
 import logging
 import re
+import subprocess
 import sys
 from itertools import chain
+from pathlib import Path
 from typing import (
     cast,
     Iterable,
 )
 
 import rich_click as click
+from requests import Session
 from rich.console import Console
 from rich.progress import track
 
 from ...communicate import (
     HTTPError,
+    curated_read_record_with_pid,
     curated_write_record,
     get_session,
     incoming_delete_record,
@@ -21,6 +25,8 @@ from ...communicate import (
     incoming_read_records,
 )
 
+
+subcommand_name = 'auto-curate'
 
 logger = logging.getLogger('auto-curate')
 
@@ -52,6 +58,21 @@ stl_info = False
     '--destination-token',
     metavar='DEST_TOKEN',
     help='if provided, this token will be used the authenticate against DEST_SERVICE_URL, which defaults to SERVICE_URL (the default is the token provided via --token)',
+)
+@click.option(
+    '--change-set',
+    metavar='CHANGE_SET_DIR',
+    help='write a change set to the specified directory instead of modifying data on a server, a change set reflects all changes that would be performed in the destination collection are stored (as git-repo with modifications). '
+         '`annotations` are not included in the change set. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error. If --change-set is provided, '
+         '--destination-service-url, --destination-collection, and --destination-token must not be provided.',
+    type=click.Path(
+        exists=False,
+        file_okay=False,
+        dir_okay=True,
+        writable=True,
+        allow_dash=False,
+        path_type=Path,
+    ),
 )
 @click.option(
     '--pid', '-p',
@@ -93,6 +114,7 @@ def cli(
         destination_service_url,
         destination_collection,
         destination_token,
+        change_set,
         pid,
         exclude,
         include,
@@ -116,6 +138,7 @@ def cli(
                 destination_service_url,
                 destination_collection,
                 destination_token,
+                change_set,
                 pid,
                 exclude,
                 include,
@@ -138,6 +161,7 @@ def auto_curate(
         destination_service_url,
         destination_collection,
         destination_token,
+        change_set,
         pid,
         exclude,
         include,
@@ -150,6 +174,22 @@ def auto_curate(
     if curator_token is None:
         console.print(f'[red]Error[/red]: no token was provided (use --token or DTC_TOKEN environment variable)')
         return 1
+
+    if change_set:
+        if destination_collection or destination_service_url or destination_token:
+            console.print(f'[red]Error[/red]: --change-set must not specified together with --destination-collection, --destination-service-url, or --destination-token')
+            return 1
+
+        if change_set.exists():
+            if tuple(change_set.glob('*')) != tuple():
+                console.print(f'[red]Error[/red]: {change_set} already exists and is not empty')
+                return 1
+        else:
+            change_set.mkdir()
+            if dry_run:
+                console.print(f'INITIALIZING GIT REPO: {change_set}')
+            else:
+                subprocess.run(['git', 'init', str(change_set)], check=1)
 
     if destination_collection is None:
         destination_collection = collection
@@ -166,7 +206,7 @@ def auto_curate(
     # because it includes listing of labels
     if list_records:
         if list_labels:
-            logger.warning('`-l/--list-labels` and `-r/--list-records` defined, ignoring `-l/--list-labels`')
+            console.print(f'[yellow]Warning[/yellow]: `-l/--list-labels` and `-r/--list-records` defined, ignoring `-l/--list-labels`')
             list_labels = False
         output = {}
 
@@ -193,10 +233,6 @@ def auto_curate(
             output.append(label)
             continue
 
-        if list_records:
-            output[label] = []
-
-        # Get the total number of entries for the
         record_source = incoming_read_records(
             service_url=service_url,
             collection=collection,
@@ -205,94 +241,61 @@ def auto_curate(
             session=session,
         )
 
-        # Get the first entry to find the total number of records
+        # Get the first entry to find the total number of records in the
+        # incoming area `label`.
         try:
             first_record, _, _, _, total = next(record_source)
         except StopIteration:
             console.print(f'no records in incoming area [green]{label}[/green], skipping it')
             continue
 
-        # Get the first entry an all other entries
-        for record, _, _, _, total in track(
-                chain(
-                    [(first_record, None, None, None, None)],
-                    cast(Iterable, record_source),
-                ),
-                description=f'processing [green]{label}[/green]',
-                total=total,
-                console=console,
-        ):
-            if list_records:
-                output[label].append(record)
-                continue
+        # Create a source that returns the first entry, all remaining entries,
+        # and tracks progress.
+        final_record_source = track(
+            chain(
+                [(first_record, None, None, None, None)],
+                cast(Iterable, record_source),
+            ),
+            description=f'processing [green]{label}[/green]',
+            total=total,
+            console=console,
+        )
 
-            if pid:
-                if record['pid'] not in pid:
-                    logger.debug(
-                        'ignoring record with non-matching pid: %s',
-                        record['pid'])
-                    continue
+        if change_set:
+            result = _update_change_set(
+                source=final_record_source,
+                change_set=change_set,
+                label=label,
+                destination_service_url=destination_service_url,
+                destination_collection=destination_collection,
+                destination_token=destination_token,
+                pid=pid,
+                dry_run=dry_run,
+                session=session,
+            )
+            if result != 0:
+                return result
 
-            # Get the class name from the `schema_type` attribute. This requires
-            # that the schema type is either stored in the record or that the
-            # store has a "Schema Type Layer", i.e., the store type is
-            # `record_dir+stl`, or `sqlite+stl`.
-            try:
-                class_name = re.search('([_A-Za-z0-9]*$)', record['schema_type']).group(0)
-            except (IndexError, KeyError):
-                global stl_info
-                console.print(f'[yellow]Warning[/yellow]: ignoring record with pid [yellow]{record["pid"]}[/yellow] because `schema_type` attribute is missing.')
-                if not stl_info:
-                    console.print(
-                        '         [yellow]Please ensure that `schema_type` is stored in the records. Note: '
-                        'if the incoming area store has a backend with a "Schema Type Layer", i.e., '
-                        '"record_dir+stl" or "sqlite+stl", `schema_type` will not be stored on persistent '
-                        'storage and will not be returned when retrieving records from the incoming area. '
-                        'dump-things-service <= 5.4.0 circumvented the "Schema Type Layer", therefore they '
-                        'will return records without `schema_type` attributes on curator access to '
-                        'incoming areas or curated areas. Therefore it might be a good idea to NOT use a '
-                        '"Schema Type Layer" in collections that shall be auto-curated, when using '
-                        'dump-things-service <= 5.4.0.[/yellow]',
-                    )
-                    stl_info = True
-                continue
+        elif list_records:
+            output[label] = [record for record, _, _, _, _, in final_record_source]
+            list_records()
 
-            if dry_run:
-                console.print(f'WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
-                console.print(f'DELETE record [green]"{record["pid"]}"[/green] from inbox "{label}" of collection "{collection}" on "{service_url}"')
-                continue
-
-            # Store record in destination collection
-            try:
-                curated_write_record(
-                    service_url=destination_service_url,
-                    collection=destination_collection,
-                    class_name=class_name,
-                    record=record,
-                    token=destination_token,
-                    session=session,
-                )
-            except HTTPError as e:
-                console.print(
-                    f'[red]Error[/red]: writing record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
-                )
-                return 1
-
-            # Delete record from incoming area
-            try:
-                incoming_delete_record(
-                    service_url=service_url,
-                    collection=collection,
-                    label=label,
-                    pid=record['pid'],
-                    token=curator_token,
-                    session=session,
-                )
-            except HTTPError as e:
-                console.print(
-                    f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
-                )
-                return 1
+        else:
+            result = _curate_records(
+                final_record_source,
+                service_url,
+                collection,
+                label,
+                curator_token,
+                destination_service_url,
+                destination_collection,
+                destination_token,
+                pid,
+                dry_run,
+                session,
+            )
+            if result != 0:
+                return result
 
     if output is not None:
         click.echo(json.dumps(output, ensure_ascii=False))
@@ -300,4 +303,159 @@ def auto_curate(
     return 0
 
 
-subcommand_name = 'auto-curate'
+def _curate_records(
+        source: Iterable,
+        service_url: str,
+        collection: str,
+        label: str,
+        curator_token: str,
+        destination_service_url: str,
+        destination_collection: str,
+        destination_token: str,
+        pid: str | None,
+        dry_run: bool,
+        session: Session,
+) -> int:
+    for record, _, _, _, _ in source:
+        if pid:
+            if record['pid'] not in pid:
+                logger.debug(
+                    'ignoring record with non-matching pid: %s',
+                    record['pid'])
+                continue
+
+        class_name = _get_class_name(record)
+        if class_name is None:
+            continue
+
+        if dry_run:
+            console.print(f'WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
+            console.print(f'DELETE record [green]"{record["pid"]}"[/green] from inbox "{label}" of collection "{collection}" on "{service_url}"')
+            continue
+
+        # Store record in destination collection
+        try:
+            curated_write_record(
+                service_url=destination_service_url,
+                collection=destination_collection,
+                class_name=class_name,
+                record=record,
+                token=destination_token,
+                session=session,
+            )
+        except HTTPError as e:
+            console.print(
+                f'[red]Error[/red]: writing record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+            )
+            return 1
+
+        # Delete record from incoming area
+        try:
+            incoming_delete_record(
+                service_url=service_url,
+                collection=collection,
+                label=label,
+                pid=record['pid'],
+                token=curator_token,
+                session=session,
+            )
+        except HTTPError as e:
+            console.print(
+                f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+            )
+            return 1
+    return 0
+
+
+def _get_class_name(record: dict) -> str | None:
+    """Get the class name from the `schema_type` attribute.
+
+    This requires that the schema type is either stored in the record or that
+    the store has a "Schema Type Layer", i.e., the store type is
+    `record_dir+stl`, or `sqlite+stl`.
+    """
+    try:
+        return re.search('([_A-Za-z0-9]*$)', record['schema_type']).group(0)
+    except (IndexError, KeyError):
+        global stl_info
+        console.print(f'[yellow]Warning[/yellow]: ignoring record with pid [yellow]{record["pid"]}[/yellow] because `schema_type` attribute is missing.')
+        if not stl_info:
+            console.print(
+                '         [yellow]Please ensure that `schema_type` is stored in the records. Note: '
+                'if the incoming area store has a backend with a "Schema Type Layer", i.e., '
+                '"record_dir+stl" or "sqlite+stl", `schema_type` will not be stored on persistent '
+                'storage and will not be returned when retrieving records from the incoming area.'
+                'dump-things-service circumvents the "Schema Type Layer" on curator access, i.e., '
+                'on access to incoming areas and on access to the curated area. Therefore it '
+                'might return records without `schema_type` attributes on curator access to '
+                'incoming areas or curated areas. To be consistent, it might be a good idea to '
+                'NOT use a "Schema Type Layer" in collections that shall be auto-curated, but '
+                'store `schema_type`-attributes in all records.[/yellow]',
+            )
+            stl_info = True
+        return None
+
+
+def _update_change_set(
+        source: Iterable,
+        change_set: Path,
+        label: str,
+        destination_service_url: str,
+        destination_collection: str,
+        destination_token: str,
+        pid: str,
+        dry_run: bool,
+        session: Session,
+) -> int:
+    label_dir = change_set / label
+    label_dir.mkdir(parents=True, exist_ok=True)
+
+    for record, _, _, _, _ in source:
+        if pid:
+            if record['pid'] not in pid:
+                logger.debug(
+                    'ignoring record with non-matching pid: %s',
+                    record['pid'])
+                continue
+
+        class_name = _get_class_name(record)
+        if class_name is None:
+            continue
+
+        file_path = label_dir / _pid_to_filename(record['pid'])
+        if dry_run:
+            console.print(f'STORE record [green]"{record["pid"]}"[/green] of class "{class_name}" from inbox {label} at "{file_path.resolve()}"')
+            continue
+
+        # Fetch the current curated record from the destination, delete its
+        # annotations, write it to a file, and add the file to git.
+        existing_record = curated_read_record_with_pid(
+            service_url=destination_service_url,
+            collection=destination_collection,
+            pid=record['pid'],
+            token=destination_token,
+            session=session,
+        )
+        if existing_record:
+            existing_record.pop('annotations', None)
+            file_path.write_text(
+                json.dumps(existing_record, ensure_ascii=False),
+                encoding='utf8'
+            )
+        else:
+            file_path.write_text('null\n')
+            subprocess.run(['git', 'add', str(file_path)], cwd=change_set, check=True)
+
+        # Write the new record without annotations to disk
+        record.pop('annotations', None)
+        file_path.write_text(
+            json.dumps(record, ensure_ascii=False),
+            encoding='utf8'
+        )
+
+    subprocess.run(['git', 'commit', '-m', 'commit curated state'], cwd=change_set, check=True)
+    return 0
+
+
+def _pid_to_filename(pid: str) -> str:
+    return pid.replace('-', '--').replace('/', '-_')
