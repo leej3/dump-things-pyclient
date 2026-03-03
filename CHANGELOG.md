@@ -27,7 +27,6 @@
   `import`, and `delete-records`.
 
 - Ensure that all `dtc` subcommands return an non-zero exit status on error.
-  
 
 ## Improvements
 
