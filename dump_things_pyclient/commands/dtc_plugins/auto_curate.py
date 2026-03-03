@@ -407,11 +407,17 @@ def _update_change_set(
         dry_run: bool,
         session: Session,
 ) -> int:
-    label_dir = change_set / label
+    label_dir = change_set / 'records' / label
+    annotation_dir = change_set / 'annotations' / label
     if dry_run:
         console.print(f'[DRY_RUN]:CREATING LABEL DIRECTORY: {label_dir}')
     else:
         label_dir.mkdir(parents=True, exist_ok=True)
+
+    if dry_run:
+        console.print(f'[DRY_RUN]:CREATING ANNOTATION DIRECTORY: {annotation_dir}')
+    else:
+        annotation_dir.mkdir(parents=True, exist_ok=True)
 
     for record, _, _, _, _ in source:
         if pid:
@@ -426,6 +432,7 @@ def _update_change_set(
             continue
 
         file_path = label_dir / _pid_to_filename(record['pid'])
+        annotation_path = annotation_dir / _pid_to_filename(record['pid'])
 
         # Fetch the current curated record from the destination, delete its
         # annotations, write it to a file, and add the file to git.
@@ -457,12 +464,19 @@ def _update_change_set(
             subprocess.run(['git', 'add', str(file_path)], cwd=change_set, check=True)
 
         # Write the new record without annotations to disk
-        record.pop('annotations', None)
+        annotations = record.pop('annotations', None)
         if dry_run:
             console.print(f'[DRY_RUN]:STORE new record [green]"{record["pid"]}"[/green] of class "{class_name}" from inbox {label} at "{file_path.resolve()}"')
         else:
             file_path.write_text(
                 json.dumps(record, ensure_ascii=False) + '\n',
+                encoding='utf8'
+            )
+        if dry_run:
+            console.print(f'[DRY_RUN]:STORE annotations for record [green]"{record["pid"]}"[/green] of class "{class_name}" from curated area at "{annotation_path.resolve()}"')
+        else:
+            annotation_path.write_text(
+                json.dumps(annotations, ensure_ascii=False) + '\n',
                 encoding='utf8'
             )
 
