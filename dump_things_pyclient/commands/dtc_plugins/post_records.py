@@ -1,7 +1,6 @@
 import json
 import logging
 import sys
-from codecs import ignore_errors
 from itertools import count
 
 import rich_click as click
@@ -128,7 +127,7 @@ def post_records(
         try:
             record = json.loads(line)
         except Exception as e:
-            _handle_json_load_error(failed, index, line)
+            _handle_json_load_error(failed, index, line, e)
             if ignore_errors:
                 continue
             break
@@ -178,6 +177,7 @@ def _handle_json_load_error(
         container: list,
         index: int,
         line: str,
+        exc: Exception,
 ):
     console.print(f'[red]Error[/red]: error loading line [red]#{index}[/rec]: {line}')
     container.append(
@@ -186,6 +186,7 @@ def _handle_json_load_error(
                 'status': 'json_load_error',
                 'index': index,
                 'json': line,
+                'detail': str(exc),
             }
         )
     )
