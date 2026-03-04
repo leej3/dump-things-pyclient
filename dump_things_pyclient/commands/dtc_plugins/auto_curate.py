@@ -76,7 +76,9 @@ stl_info = False
 @click.option(
     '--post-change-set',
     metavar='CHANGE_SET_DIR',
-    help='read the change set at CHANGE_SET_DIR and post it to the curated area of the given destination server and collection (--post-change-set and '
+    help='read the change set at CHANGE_SET_DIR and post it to the curated area of the given destination server and collection. '
+         'If `--add-annotations` is provided in addition, the annotations that were recorded in the records in the incoming areas '
+         'are added to the respective records before posting them to the destination (--post-change-set and '
          '--create-change-set are mutually exclusive)',
     type=click.Path(
         exists=True,
@@ -89,7 +91,7 @@ stl_info = False
 )
 @click.option(
     '--add-annotations',
-    help='add annotations when posting a change set. By default the annotations will not be added to the records that are posted. If --post-change-set is not provided, this flag is ignored',
+    help='add annotations when posting a change set via `--post-change-set`. By default the annotations will not be added to the records that are posted. If --post-change-set is not provided, this flag is ignored',
     default=False,
     is_flag=True,
 )
