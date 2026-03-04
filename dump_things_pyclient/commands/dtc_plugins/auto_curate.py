@@ -236,18 +236,6 @@ def auto_curate(
 
     session = get_session()
 
-    if post_change_set:
-        result = _post_change_set(
-            post_change_set,
-            destination_service_url=destination_service_url,
-            destination_collection=destination_collection,
-            destination_token=destination_token,
-            add_annotations=add_annotations,
-            dry_run=dry_run,
-            session=session,
-        )
-        return result
-
     output = None
 
     # If --list-labels and --list-records are provided, keep only the latter,
@@ -261,12 +249,17 @@ def auto_curate(
     if list_labels:
         output = []
 
-    all_labels = incoming_read_labels(
-        service_url=service_url,
-        collection=collection,
-        token=obj,
-        session=session,
-    )
+    # Get the labels from the service, or from a change set that should be posted.
+    if post_change_set:
+        all_labels = _get_change_set_labels(post_change_set)
+    else:
+        all_labels = incoming_read_labels(
+            service_url=service_url,
+            collection=collection,
+            token=obj,
+            session=session,
+        )
+
     for label in all_labels:
         if include and label not in include:
             logger.debug('ignoring non-included incoming label: %s', label)
@@ -280,33 +273,45 @@ def auto_curate(
             output.append(label)
             continue
 
-        record_source = incoming_read_records(
-            service_url=service_url,
-            collection=collection,
-            label=label,
-            token=obj,
-            session=session,
-        )
+        # Get the records from the service, or from a change set that should
+        # be posted.
+        if post_change_set:
+            record_source = _get_change_set_records(post_change_set, label)
+            final_record_source = track(
+                record_source,
+                description=f'processing [green]{label}[/green]',
+                total=len(record_source),
+                console=console,
+            )
 
-        # Get the first entry to find the total number of records in the
-        # incoming area `label`.
-        try:
-            first_record, _, _, _, total = next(record_source)
-        except StopIteration:
-            console.print(f'no records in incoming area [green]{label}[/green], skipping it')
-            continue
+        else:
+            record_source = incoming_read_records(
+                service_url=service_url,
+                collection=collection,
+                label=label,
+                token=obj,
+                session=session,
+            )
 
-        # Create a source that returns the first entry, all remaining entries,
-        # and tracks progress.
-        final_record_source = track(
-            chain(
-                [(first_record, None, None, None, None)],
-                cast(Iterable, record_source),
-            ),
-            description=f'processing [green]{label}[/green]',
-            total=total,
-            console=console,
-        )
+            # Get the first entry to find the total number of records in the
+            # incoming area `label`.
+            try:
+                first_record, _, _, _, total = next(record_source)
+            except StopIteration:
+                console.print(f'no records in incoming area [green]{label}[/green], skipping it')
+                continue
+
+            # Create a source that returns the first entry, all remaining entries,
+            # and tracks progress.
+            final_record_source = track(
+                chain(
+                    [(first_record, None, None, None, None)],
+                    cast(Iterable, record_source),
+                ),
+                description=f'processing [green]{label}[/green]',
+                total=total,
+                console=console,
+            )
 
         if create_change_set:
             result = _update_change_set(
@@ -320,25 +325,42 @@ def auto_curate(
                 dry_run=dry_run,
                 session=session,
             )
-            return result
+            if result != 0:
+                return result
 
         elif list_records:
             output[label] = [record for record, _, _, _, _, in final_record_source]
-            list_records()
+            continue
+
+        elif post_change_set:
+            result = _post_change_set(
+                final_record_source,
+                post_change_set=post_change_set,
+                label=label,
+                destination_service_url=destination_service_url,
+                destination_collection=destination_collection,
+                destination_token=destination_token,
+                pid=pid,
+                add_annotations=add_annotations,
+                dry_run=dry_run,
+                session=session,
+            )
+            if result != 0:
+                return result
 
         else:
             result = _curate_records(
                 final_record_source,
-                service_url,
-                collection,
-                label,
-                curator_token,
-                destination_service_url,
-                destination_collection,
-                destination_token,
-                pid,
-                dry_run,
-                session,
+                service_url=service_url,
+                collection=collection,
+                label=label,
+                curator_token=curator_token,
+                destination_service_url=destination_service_url,
+                destination_collection=destination_collection,
+                destination_token=destination_token,
+                pid=pid,
+                dry_run=dry_run,
+                session=session,
             )
             if result != 0:
                 return result
@@ -450,7 +472,7 @@ def _update_change_set(
         destination_service_url: str,
         destination_collection: str,
         destination_token: str,
-        pid: str,
+        pid: str | None,
         dry_run: bool,
         session: Session,
 ) -> int:
@@ -505,10 +527,11 @@ def _update_change_set(
             else:
                 file_path.write_text('null\n')
 
+        intra_repo_file_path = Path(*file_path.parts[1:])
         if dry_run:
-            console.print(f'[DRY_RUN]:GIT ADD {file_path}')
+            console.print(f'[DRY_RUN]:GIT ADD {intra_repo_file_path} (cdw={change_set})')
         else:
-            subprocess.run(['git', 'add', str(file_path)], cwd=change_set, check=True)
+            subprocess.run(['git', 'add', str(intra_repo_file_path)], cwd=change_set, check=True)
 
         # Write the new record without annotations to disk
         annotations = record.pop('annotations', None)
@@ -539,22 +562,31 @@ def _pid_to_filename(pid: str) -> str:
 
 
 def _post_change_set(
+        source: Iterable,
         post_change_set: Path,
+        label: str,
         destination_service_url: str,
         destination_collection: str,
         destination_token: str,
+        pid: str | None,
         add_annotations: bool,
         dry_run: bool,
         session: Session,
 ):
-    for match in post_change_set.glob('records/*/*'):
-        try:
-            record = json.loads(match.read_text())
-        except json.JSONDecodeError as jde:
-            console.print(f'[yellow]Warning[/yellow]: JSON error: {jde} at [yellow]{match}[/yellow], ignoring it.')
+    pid_file_name = _pid_to_filename(pid) if pid else None
+    for file_name in source:
+
+        if pid_file_name and pid_file_name != file_name:
+            logger.debug('ignoring file with non-matching pid: %s', pid_file_name)
             continue
 
-        label, file_name = match.parts[-2:]
+        try:
+            record_file = post_change_set / 'records' / label / file_name
+            record = json.loads(record_file.read_text())
+        except json.JSONDecodeError as jde:
+            console.print(f'[yellow]Warning[/yellow]: JSON error: {jde} at [yellow]{record_file}[/yellow], ignoring it.')
+            continue
+
         if add_annotations:
             annotation_file = post_change_set / 'annotations' / label / file_name
             try:
@@ -590,3 +622,26 @@ def _post_change_set(
             return 1
 
     return 0
+
+
+def _get_change_set_labels(
+        change_set: Path,
+) -> tuple[str]:
+    return tuple(
+        map(
+            lambda match: match.name,
+            change_set.glob(f'records/*')
+        )
+    )
+
+
+def _get_change_set_records(
+        change_set: Path,
+        label: str,
+) -> tuple[str]:
+    return tuple(
+        map(
+            lambda match: match.name,
+            change_set.glob(f'records/{label}/*')
+        )
+    )
