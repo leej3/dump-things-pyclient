@@ -60,10 +60,10 @@ stl_info = False
     help='if provided, this token will be used the authenticate against DEST_SERVICE_URL, which defaults to SERVICE_URL (the default is the token provided via --token)',
 )
 @click.option(
-    '--change-set',
+    '--create-change-set',
     metavar='CHANGE_SET_DIR',
-    help='write a change set to the specified directory instead of modifying data on a server, a change set reflects all changes that would be performed in the destination collection are stored (as git-repo with modifications). '
-         '`annotations` are not included in the change set. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error',
+    help='write a change set to the specified directory instead of modifying data on a server. A change set contains all changes that would be performed in the destination collection (as git-repo with modifications). '
+         '`annotations` are not included in the modifications, but are stored separately in the change set directory. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error',
     type=click.Path(
         exists=False,
         file_okay=False,
@@ -76,8 +76,8 @@ stl_info = False
 @click.option(
     '--post-change-set',
     metavar='CHANGE_SET_DIR',
-    help='read the change set at CHANGE_SET_DIR and post it to the curated area of the given destination server and collection. If --post-change-set is provided, '
-         '--change-set must not be provided',
+    help='read the change set at CHANGE_SET_DIR and post it to the curated area of the given destination server and collection (--post-change-set and '
+         '--create-change-set are mutually exclusive)',
     type=click.Path(
         exists=True,
         file_okay=False,
@@ -89,8 +89,8 @@ stl_info = False
 )
 @click.option(
     '--add-annotations',
-    help='add annotations when posting a change set. If --post-change-set is not provided, this flag is ignored (true by default)',
-    default=True,
+    help='add annotations when posting a change set. By default the annotations will not be added to the records that are posted. If --post-change-set is not provided, this flag is ignored',
+    default=False,
     is_flag=True,
 )
 @click.option(
@@ -133,7 +133,7 @@ def cli(
         destination_service_url,
         destination_collection,
         destination_token,
-        change_set,
+        create_change_set,
         post_change_set,
         add_annotations,
         pid,
@@ -159,7 +159,7 @@ def cli(
                 destination_service_url,
                 destination_collection,
                 destination_token,
-                change_set,
+                create_change_set,
                 post_change_set,
                 add_annotations,
                 pid,
@@ -184,7 +184,7 @@ def auto_curate(
         destination_service_url,
         destination_collection,
         destination_token,
-        change_set,
+        create_change_set,
         post_change_set,
         add_annotations,
         pid,
@@ -200,21 +200,30 @@ def auto_curate(
         console.print(f'[red]Error[/red]: no token was provided (use --token or DTC_TOKEN environment variable)')
         return 1
 
-    if change_set:
+    if create_change_set:
         if post_change_set:
-            console.print(f'[red]Error[/red]: --change-set and --post-change-set must not be specified together')
+            console.print(f'[red]Error[/red]: --create-change-set and --post-change-set must not be specified together')
             return 1
 
-        if change_set.exists():
-            if tuple(change_set.glob('*')) != tuple():
-                console.print(f'[red]Error[/red]: {change_set} already exists and is not empty')
+        if list_labels or list_records:
+            console.print(f'[red]Error[/red]: --create-change-set cannot be combined with --list-labels or --list-records')
+            return 1
+
+        if create_change_set.exists():
+            if tuple(create_change_set.glob('*')) != tuple():
+                console.print(f'[red]Error[/red]: {create_change_set} already exists and is not empty')
                 return 1
         else:
             if dry_run:
-                console.print(f'[DRY_RUN]:INITIALIZING GIT REPO: {change_set}')
+                console.print(f'[DRY_RUN]:INITIALIZING GIT REPO: {create_change_set}')
             else:
-                change_set.mkdir()
-                subprocess.run(['git', 'init', str(change_set)], check=1)
+                create_change_set.mkdir()
+                subprocess.run(['git', 'init', str(create_change_set)], check=1)
+
+    if post_change_set:
+        if list_labels or list_records:
+            console.print(f'[red]Error[/red]: --post-change-set cannot be combined with --list-labels or --list-records')
+            return 1
 
     if destination_collection is None:
         destination_collection = collection
@@ -299,10 +308,10 @@ def auto_curate(
             console=console,
         )
 
-        if change_set:
+        if create_change_set:
             result = _update_change_set(
                 source=final_record_source,
-                change_set=change_set,
+                change_set=create_change_set,
                 label=label,
                 destination_service_url=destination_service_url,
                 destination_collection=destination_collection,
