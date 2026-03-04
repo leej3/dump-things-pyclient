@@ -148,6 +148,14 @@ def cli(
     collection, or to the curated area of another collection, possibly on
     another service.
 
+    `auto-curate` can create change sets that reflect what changes would be
+    applied to the destination, if records in inboxes were posted to the
+    destination. The changes are reflected as worktree diff in a git
+    repository (annotations are excluded from the diff).
+    `auto-curate` can also read records from a change set and post them
+    a service. If required, annotations can be re-added before the records
+    from the change set are posted to the service.
+
     A token is required and will be used to authenticate the requests.
     The token must have curator-rights."""
     try:
