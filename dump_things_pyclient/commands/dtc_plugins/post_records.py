@@ -159,13 +159,15 @@ def post_records(
                 session=session,
             )
         except HTTPError as e:
-            console.print(
-                f'[red]Error: writing record #{index} with pid {record["pid"]} failed[/red]: {e}: {e.response.text}',
-            )
+            _handle_http_error(failed, index, line, e)
+            if ignore_errors:
+                continue
+            break
         except Exception as e:
             console.print(
                 f'[red]Error: writing record #{index} with pid {record["pid"]} failed[/red]: {e}',
             )
+            raise
 
     if failed:
         click.echo('\n'.join(failed))
@@ -179,7 +181,7 @@ def _handle_json_load_error(
         line: str,
         exc: Exception,
 ):
-    console.print(f'[red]Error[/red]: error loading line [red]#{index}[/rec]: {line}')
+    console.print(f'[red]Error[/red]: error loading line [red]#{index}[/red]: {line}')
     container.append(
         json.dumps(
             {
@@ -187,6 +189,27 @@ def _handle_json_load_error(
                 'index': index,
                 'json': line,
                 'detail': str(exc),
+            }
+        )
+    )
+
+
+def _handle_http_error(
+        container: list,
+        index: int,
+        line: str,
+        exc: HTTPError,
+):
+    console.print(f'[red]Error[/red]: error writing line [red]#{index}[/red]: {line}')
+    container.append(
+        json.dumps(
+            {
+                'status': 'http_error',
+                'index': index,
+                'json': line,
+                'url': exc.request.url,
+                'http_status': exc.response.status_code,
+                'http_response': exc.response.text,
             }
         )
     )
