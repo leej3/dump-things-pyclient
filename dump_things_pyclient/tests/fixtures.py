@@ -91,6 +91,8 @@ def dump_things_service(dump_stores_simple):
             result = requests.get(f'http://127.0.0.1:{port}/server')
             if result.status_code == 200:
                 break
+            msg = f'dump-things-server responded with {result.status_code}: {result.text}'
+            raise ValueError(msg)
         except requests.exceptions.ConnectionError:
             waited += 1
             if waited >= 10:
@@ -100,6 +102,7 @@ def dump_things_service(dump_stores_simple):
     # Give the port to the user
     yield port
 
+    # Shut the server down
     os.kill(process_info.pid, signal.SIGTERM)
     os.waitpid(process_info.pid, 0)
 

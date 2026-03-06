@@ -102,7 +102,6 @@ classes:
       - ThingMixin
     slots:
       - pid
-    class_uri: dlthings:Thing
   Annotation:
     name: Annotation
     slots:
