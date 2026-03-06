@@ -59,8 +59,8 @@ def test_dtc_post_get(dump_things_service):
     assert len(returned_records) == len(records)
 
     # This assertion relies on the fact that the result of get-records is
-    # ordered by PID. This is the case because, by default, the server does
-    # order the results by PID.
+    # ordered by PID. This is the case because the server does order the
+    # results by PID (by default).
     assert all(
         r[0] == {k: v for k, v in r[1].items() if k not in ('annotations', 'schema_type')}
         for r in zip(records, returned_records)
