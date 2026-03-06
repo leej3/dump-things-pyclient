@@ -99,8 +99,8 @@ def dump_things_service(dump_stores_simple):
                 raise Exception from None
             continue
 
-    # Give the port to the user
-    yield port
+    # Give the port and storage location to the user
+    yield port, dump_stores_simple
 
     # Shut the server down
     os.kill(process_info.pid, signal.SIGTERM)
