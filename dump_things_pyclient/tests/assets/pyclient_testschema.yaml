@@ -82,6 +82,9 @@ slots:
     slot_uri: rdf:type
     designates_type: true
     range: NodeUriOrCurie
+  title:
+    name: title
+    range: string
 classes:
   Person:
     name: Person
@@ -114,3 +117,7 @@ classes:
         range: AnnotationTag
   AnnotationTag:
     is_a: Thing
+  Document:
+    is_a: Thing
+    slots:
+      - title
