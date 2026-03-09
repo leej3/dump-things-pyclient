@@ -227,10 +227,14 @@ def auto_curate(
                 return 1
         else:
             if dry_run:
-                console.print(f'[DRY_RUN]:INITIALIZING GIT REPO: {create_change_set}')
+                console.print(f'[DRY_RUN]:CREATE DIRECORY: {create_change_set}')
             else:
                 create_change_set.mkdir()
-                subprocess.run(['git', 'init', str(create_change_set)], check=1)
+
+        if dry_run:
+            console.print(f'[DRY_RUN]:INITIALIZING GIT REPO: {create_change_set}')
+        else:
+            subprocess.run(['git', 'init', str(create_change_set)], check=1)
 
     if post_change_set:
         if list_labels or list_records:
@@ -539,7 +543,7 @@ def _update_change_set(
             else:
                 file_path.write_text('null\n')
 
-        intra_repo_file_path = Path(*file_path.parts[1:])
+        intra_repo_file_path = file_path.relative_to(change_set)
         if dry_run:
             console.print(f'[DRY_RUN]:GIT ADD {intra_repo_file_path} (cdw={change_set})')
         else:
