@@ -102,11 +102,13 @@ stl_info = False
 )
 @click.option(
     '--exclude', '-e',
+    metavar='INBOX_LABEL',
     help='exclude an inbox on the source collection (repeatable)',
     multiple=True,
 )
 @click.option(
     '--include', '-i',
+    metavar='INBOX_LABEL',
     help='process only the given inbox, all other inboxes are ignored (repeatable, -e/--exclude is applied after inclusion)',
     multiple=True,
 )
