@@ -4,9 +4,10 @@ import yaml
 from click.testing import CliRunner
 
 from dump_things_pyclient.commands.dtc import cli
+from dump_things_pyclient.tests.common import read_records_from_store
 
 
-def test_dtc_post_get(dump_things_service):
+def test_dtc_post_get_end_to_end(dump_things_service):
     port, store = dump_things_service
 
     records = tuple(
@@ -24,24 +25,22 @@ def test_dtc_post_get(dump_things_service):
     )
     assert result.exit_code == 0
 
-    # Check on disk, read all records from disk, check for annotations,
-    # delete their annotations, and ensure that all records from `records`
-    # are in there.
-    inbox = store / 'incoming' / 'tester' / 'Person'
-    disk_records = tuple(
-        yaml.load(yaml_file.read_text(), Loader=yaml.SafeLoader)
-        for yaml_file in inbox.glob('**/*.yaml')
-    )
-    for record in disk_records:
-        if record['given_name'].startswith('gustav'):
-            assert 'annotations' in record
+    # Read all records from disk, check for annotations.
+    for disk_record in map(
+            lambda t: t[2],
+            read_records_from_store(store, incoming='tester', class_name='Person')
+    ):
+        if disk_record['given_name'].startswith('gustav'):
+            assert 'annotations' in disk_record
 
-    cleaned_disk_record = tuple(
-        {k: v for k, v in r.items() if k not in ('annotations', 'schema_type')}
-        for r in disk_records
+    # Ensure that all records from `records` are on disk
+    cleaned_disk_records = tuple(
+        map(
+            lambda t: t[2],
+            read_records_from_store(store, incoming='tester', class_name='Person', remove_keys=['annotations', 'schema_type'])
+        )
     )
-
-    assert all(r in cleaned_disk_record for r in records)
+    assert all(r in cleaned_disk_records for r in records)
 
     # Check via get-records, this might return more than the records we just posted
     result = runner.invoke(
