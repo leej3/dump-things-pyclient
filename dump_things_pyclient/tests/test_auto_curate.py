@@ -86,17 +86,16 @@ def test_auto_curate_basic_end_to_end(dump_things_service):
         assert record in stored_curated_records
 
 
-def test_auto_curate_change_set_end_to_end(dump_things_service, tmp_path_factory):
+def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_factory):
     port, store = dump_things_service
-    change_set_dir = tmp_path_factory.mktemp('change_set')
+    change_set_dir = tmp_path_factory.mktemp('create_change_set')
 
     new_records = _create_unique_records(20000, 5)
     new_curated_records = _create_unique_records(30000, 5)
 
-    runner = CliRunner()
-
     # Add new curated records to inbox and auto-curate them to move them to
     # the curated area.
+    runner = CliRunner()
     result = runner.invoke(
         cli,
         ['--token=basic_access', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
@@ -194,4 +193,110 @@ def test_auto_curate_change_set_end_to_end(dump_things_service, tmp_path_factory
         for p in (change_set_dir / 'annotations').glob('tester/*')
     }
     assert len(annotations) == len(modified_curated_records) + len(new_curated_records)
-    print(annotations)
+
+
+def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_factory):
+        port, store = dump_things_service
+        change_set_dir = tmp_path_factory.mktemp('post_change_set')
+
+        new_records = _create_unique_records(40000, 5)
+
+        # Add new records to inbox of 'tester'.
+        runner = CliRunner()
+        result = runner.invoke(
+            cli,
+            ['--token=basic_access', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+            input='\n'.join(
+                json.dumps(record, ensure_ascii=False) for record in new_records.values()
+            ) + '\n'
+        )
+        assert result.exit_code == 0, 'dtc post-records failed'
+
+        # Create a change set with the records from 'tester's' inbox
+        result = runner.invoke(
+            cli,
+            [
+                '--token=token-curator',
+                'auto-curate',
+                '--create-change-set', str(change_set_dir),
+                '-i', 'tester',
+                f'http://127.0.0.1:{port}', 'collection_1',
+            ],
+        )
+        assert result.exit_code == 0, 'dtc auto-curate --create-change-set failed'
+
+        # Post the changeset without annotations
+        result = runner.invoke(
+            cli,
+            [
+                '--token=token-curator',
+                'auto-curate',
+                '--post-change-set', str(change_set_dir),
+                f'http://127.0.0.1:{port}', 'collection_1',
+            ],
+        )
+        assert result.exit_code == 0, 'dtc auto-curate --post-change-set failed'
+
+        # Check that new records have been posted without annotations
+        curated_records = tuple(
+            map(
+                lambda e: e[2],
+                read_records_from_store(
+                    store,
+                    class_name='Person',
+                )
+            )
+        )
+
+        for record in new_records.values():
+            assert record in curated_records
+        for record in curated_records:
+            assert 'annotations' not in record, f'unexpected annotations in {record}'
+
+        # Post the changeset with annotations
+        result = runner.invoke(
+            cli,
+            [
+                '--token=token-curator',
+                'auto-curate',
+                '--post-change-set', str(change_set_dir),
+                '--add-annotations',
+                f'http://127.0.0.1:{port}', 'collection_1',
+            ],
+        )
+        assert result.exit_code == 0, 'dtc auto-curate --post-change-set --add-annotations failed'
+
+        # Check that new records have been posted with annotations
+        curated_records = tuple(
+            map(
+                lambda e: e[2],
+                read_records_from_store(
+                    store,
+                    class_name='Person',
+                )
+            )
+        )
+
+        # Check that all record content has been posted
+        cleaned_curated_records = tuple(
+            {
+                'schema_type': r['schema_type'],
+                'pid': r['pid'],
+                'family_name': r['family_name'],
+                'given_name': r['given_name'],
+            }
+            for r in curated_records
+        )
+
+        for record in new_records.values():
+            assert record in cleaned_curated_records
+
+        # Check that annotations were posted.
+        annotations = {
+            p.name.replace('-_', '/').replace('--', '-'): json.loads(p.read_text())
+            for p in change_set_dir.glob('annotations/tester/*')
+        }
+
+        for record in curated_records:
+            assert 'annotations' in record, f'missing annotations in {record}'
+            assert record['annotations'] == annotations[record['pid']]
