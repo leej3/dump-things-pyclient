@@ -34,7 +34,7 @@ collections:
     auth_sources:
       - type: config
     submission_tags:
-      submitter_id_tag: oxo:NCIT_C54269
+      submitter_id_tag: https://submitter.example.com
       submission_time_tag: https://time.example.com
 
 tokens:
