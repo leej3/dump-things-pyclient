@@ -1,3 +1,25 @@
+# 0.2.13 (2026-03-03)
+
+## New features
+
+- The `dtc` subcommand `post-records` now accepts the class name `*`. If this
+  class name is given, it will try to infer the class name from the
+  `schema_type` property of the input records. `post-records` also got the new
+  options `--ignore-errors` and `--dry-run`.
+
+- The `dtc` subcommand `auto-curate` has the new options
+  `--create-change-set CHANGE_SET_DIR` and `--post-change-set`. With
+  `--create-change-set`, `auto-curate` will generate a
+  git repository in `CHANGE_SET_DIR` that contains the changes that
+  would be introduced by the curation in the git worktree. The records in the
+  change set have no `annotations`-property, annotations are store separately
+  in the change set change set. If `--post-change-set` is provided,
+  `auto-curate` will post the records from the change set to the curated area 
+  of the service. With
+  the option `--add-annotations` the annotations that were read from the inbox
+  will be added to the records before they are posted to the service.
+
+
 # 0.2.12 (2026-02-11)
 
 ## New features
@@ -9,7 +31,6 @@
   `import`, and `delete-records`.
 
 - Ensure that all `dtc` subcommands return an non-zero exit status on error.
-  
 
 ## Improvements
 
