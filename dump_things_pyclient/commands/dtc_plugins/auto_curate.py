@@ -234,7 +234,11 @@ def auto_curate(
         if dry_run:
             console.print(f'[DRY_RUN]:INITIALIZING GIT REPO: {create_change_set}')
         else:
-            subprocess.run(['git', 'init', str(create_change_set)], check=1)
+            subprocess.run(
+                ['git', 'init', str(create_change_set)],
+                capture_output=True,
+                check=True,
+            )
 
     if post_change_set:
         if list_labels or list_records:
@@ -381,7 +385,9 @@ def auto_curate(
             if result != 0:
                 return result
 
-    if output is not None:
+    if create_change_set:
+        click.echo(str(create_change_set))
+    elif output is not None:
         click.echo(json.dumps(output, ensure_ascii=False))
 
     return 0
@@ -534,7 +540,7 @@ def _update_change_set(
                 console.print(f'[DRY_RUN]:STORE existing record [green]"{record["pid"]}"[/green] of class "{class_name}" from curated area at "{file_path.resolve()}"')
             else:
                 file_path.write_text(
-                    json.dumps(existing_record, ensure_ascii=False) + '\n',
+                    json.dumps(existing_record, ensure_ascii=False, indent=2) + '\n',
                     encoding='utf8'
                 )
         else:
@@ -547,7 +553,12 @@ def _update_change_set(
         if dry_run:
             console.print(f'[DRY_RUN]:GIT ADD {intra_repo_file_path} (cdw={change_set})')
         else:
-            subprocess.run(['git', 'add', str(intra_repo_file_path)], cwd=change_set, check=True)
+            subprocess.run(
+                ['git', 'add', str(intra_repo_file_path)],
+                capture_output=True,
+                cwd=change_set,
+                check=True,
+            )
 
         # Write the new record without annotations to disk
         annotations = record.pop('annotations', None)
@@ -555,7 +566,7 @@ def _update_change_set(
             console.print(f'[DRY_RUN]:STORE new record [green]"{record["pid"]}"[/green] of class "{class_name}" from inbox {label} at "{file_path.resolve()}"')
         else:
             file_path.write_text(
-                json.dumps(record, ensure_ascii=False) + '\n',
+                json.dumps(record, ensure_ascii=False, indent=2) + '\n',
                 encoding='utf8'
             )
         if dry_run:
@@ -566,10 +577,35 @@ def _update_change_set(
                 encoding='utf8'
             )
 
+        if dry_run:
+            console.print(f'[DRY_RUN]:DELETING record with pid [green]{record["pid"]}[/green]')
+        else:
+            # Delete record from incoming area
+            try:
+                incoming_delete_record(
+                    service_url=destination_service_url,
+                    collection=destination_collection,
+                    label=label,
+                    pid=record['pid'],
+                    token=destination_token,
+                    session=session,
+                )
+            except HTTPError as e:
+                console.print(
+                    f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+                )
+                return 1
+
     if dry_run:
         console.print(f'[DRY_RUN]:GIT COMMIT in {change_set}')
     else:
-        subprocess.run(['git', 'commit', '-m', 'commit curated state'], cwd=change_set, check=True)
+        subprocess.run(
+            ['git', 'commit', '-m', 'commit curated state'],
+            capture_output=True,
+            cwd=change_set,
+            check=True,
+        )
+
     return 0
 
 
