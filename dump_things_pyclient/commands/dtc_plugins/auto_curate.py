@@ -234,7 +234,11 @@ def auto_curate(
         if dry_run:
             console.print(f'[DRY_RUN]:INITIALIZING GIT REPO: {create_change_set}')
         else:
-            subprocess.run(['git', 'init', str(create_change_set)], check=1)
+            subprocess.run(
+                ['git', 'init', str(create_change_set)],
+                capture_output=True,
+                check=True,
+            )
 
     if post_change_set:
         if list_labels or list_records:
@@ -381,7 +385,9 @@ def auto_curate(
             if result != 0:
                 return result
 
-    if output is not None:
+    if create_change_set:
+        click.echo(str(create_change_set))
+    elif output is not None:
         click.echo(json.dumps(output, ensure_ascii=False))
 
     return 0
@@ -547,7 +553,12 @@ def _update_change_set(
         if dry_run:
             console.print(f'[DRY_RUN]:GIT ADD {intra_repo_file_path} (cdw={change_set})')
         else:
-            subprocess.run(['git', 'add', str(intra_repo_file_path)], cwd=change_set, check=True)
+            subprocess.run(
+                ['git', 'add', str(intra_repo_file_path)],
+                capture_output=True,
+                cwd=change_set,
+                check=True,
+            )
 
         # Write the new record without annotations to disk
         annotations = record.pop('annotations', None)
@@ -569,7 +580,12 @@ def _update_change_set(
     if dry_run:
         console.print(f'[DRY_RUN]:GIT COMMIT in {change_set}')
     else:
-        subprocess.run(['git', 'commit', '-m', 'commit curated state'], cwd=change_set, check=True)
+        subprocess.run(
+            ['git', 'commit', '-m', 'commit curated state'],
+            capture_output=True,
+            cwd=change_set,
+            check=True,
+        )
     return 0
 
 
