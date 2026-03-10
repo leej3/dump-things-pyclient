@@ -1,3 +1,19 @@
+# 0.2.14 (2026-03-10)
+
+## Improvements
+
+- JSON files in change sets (create by `auto-curate --create-change-set`) are
+  now pretty printed with an indentation of 2.
+
+- The directory in which the change set is created is written to stdout when
+  `dtc auto-curate --create-change-set ...` exits.
+
+- The output of git-process execution is captured and not written to stdout
+  or stderr on `dtc auto-curate --create-change-set ...`.
+
+- All records that are added to a change set are removed from their inbox.
+
+
 # 0.2.13 (2026-03-10)
 
 ## New features
