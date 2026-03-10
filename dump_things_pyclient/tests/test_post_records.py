@@ -52,15 +52,21 @@ def test_dtc_post_get_end_to_end(dump_things_service):
     )
     assert result.exit_code == 0
     returned_records = tuple(json.loads(line) for line in result.output.splitlines())
+
+    # Due to other tests, there might be more records in the server than the
+    # ones that we just uploaded
     assert len(returned_records) >= len(records)
 
     # This assertion relies on the fact that the result of get-records is
     # ordered by PID. This is the case because the server does order the
     # results by PID (by default).
-    assert all(
-        r[0] == {k: v for k, v in r[1].items() if k not in ('annotations', 'schema_type')}
-        for r in zip(records, returned_records)
+    cleaned_records = tuple(
+        {k: v for k, v in r.items() if k not in ('annotations', 'schema_type')}
+        for r in returned_records
     )
+
+    for r in records:
+        assert r in cleaned_records, f'record {r} not found in cleaned records'
 
 
 def test_dtc_post_curated(dump_things_service):
