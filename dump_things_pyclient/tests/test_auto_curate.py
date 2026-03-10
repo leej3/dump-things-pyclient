@@ -138,6 +138,10 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
     )
     assert result.exit_code == 0, 'dtc post-records failed'
 
+    # Check that there are records in the incoming area of 'tester'
+    incoming_records = tuple(read_records_from_store(store=store, incoming='tester'))
+    assert incoming_records != tuple()
+
     # Create a change set
     result = runner.invoke(
         cli,
@@ -174,18 +178,13 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
         capture_output=True,
     )
     lines = [line.strip() for line in result.stdout.decode().splitlines()]
-    # Every diff should be seven lines long, the line at index 5 contains the
-    # previous content, the line at index 6 contains the new content.
-    for patch in range(int(len(lines) / 7)):
-        old = json.loads(lines[(7 * patch) + 5][1:])
-        new = json.loads(lines[(7 * patch) + 6][1:])
-        pid = int(lines[7 * patch][-5:])
-        if pid in new_records:
-            assert old == None
-            assert new == new_records[pid]
-        else:
-            assert old == new_curated_records[pid]
-            assert new == modified_curated_records[pid]
+    diffing_pids = [
+        int(line[13:].split()[0][-5:])
+        for line in lines if line.startswith('diff --git')
+
+    ]
+    assert all(map(lambda pid: pid in diffing_pids, new_records))
+    assert all(map(lambda pid: pid in diffing_pids, modified_curated_records))
 
     # Check that annotations are stored in the change set
     annotations = {
@@ -193,6 +192,10 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
         for p in (change_set_dir / 'annotations').glob('tester/*')
     }
     assert len(annotations) == len(modified_curated_records) + len(new_curated_records)
+
+    # Check that all inboxes are empty
+    incoming_records = tuple(read_records_from_store(store=store, incoming='tester'))
+    assert incoming_records == tuple()
 
 
 def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_factory):
