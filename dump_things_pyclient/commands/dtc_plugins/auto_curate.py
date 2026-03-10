@@ -540,7 +540,7 @@ def _update_change_set(
                 console.print(f'[DRY_RUN]:STORE existing record [green]"{record["pid"]}"[/green] of class "{class_name}" from curated area at "{file_path.resolve()}"')
             else:
                 file_path.write_text(
-                    json.dumps(existing_record, ensure_ascii=False) + '\n',
+                    json.dumps(existing_record, ensure_ascii=False, indent=2) + '\n',
                     encoding='utf8'
                 )
         else:
@@ -566,7 +566,7 @@ def _update_change_set(
             console.print(f'[DRY_RUN]:STORE new record [green]"{record["pid"]}"[/green] of class "{class_name}" from inbox {label} at "{file_path.resolve()}"')
         else:
             file_path.write_text(
-                json.dumps(record, ensure_ascii=False) + '\n',
+                json.dumps(record, ensure_ascii=False, indent=2) + '\n',
                 encoding='utf8'
             )
         if dry_run:
