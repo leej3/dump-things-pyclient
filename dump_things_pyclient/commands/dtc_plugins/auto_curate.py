@@ -577,6 +577,25 @@ def _update_change_set(
                 encoding='utf8'
             )
 
+        if dry_run:
+            console.print(f'[DRY_RUN]:DELETING record with pid [green]{record["pid"]}[/green]')
+        else:
+            # Delete record from incoming area
+            try:
+                incoming_delete_record(
+                    service_url=destination_service_url,
+                    collection=destination_collection,
+                    label=label,
+                    pid=record['pid'],
+                    token=destination_token,
+                    session=session,
+                )
+            except HTTPError as e:
+                console.print(
+                    f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+                )
+                return 1
+
     if dry_run:
         console.print(f'[DRY_RUN]:GIT COMMIT in {change_set}')
     else:
@@ -586,6 +605,7 @@ def _update_change_set(
             cwd=change_set,
             check=True,
         )
+
     return 0
 
 
