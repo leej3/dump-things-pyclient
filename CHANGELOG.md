@@ -1,4 +1,4 @@
-# 0.2.13 (2026-03-03)
+# 0.2.13 (2026-03-10)
 
 ## New features
 
@@ -13,7 +13,7 @@
   git repository in `CHANGE_SET_DIR` that contains the changes that
   would be introduced by the curation in the git worktree. The records in the
   change set have no `annotations`-property, annotations are store separately
-  in the change set change set. If `--post-change-set` is provided,
+  in the change set. If `--post-change-set` is provided,
   `auto-curate` will post the records from the change set to the curated area 
   of the service. With
   the option `--add-annotations` the annotations that were read from the inbox
