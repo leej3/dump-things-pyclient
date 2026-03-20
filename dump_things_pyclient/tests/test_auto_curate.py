@@ -311,3 +311,51 @@ def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_fa
                     assert record['annotations'] == annotations[record['pid']]
             except ValueError:
                 continue
+
+
+def test_auto_curate_create_changeset_opt_in_end_to_end(dump_things_service, tmp_path_factory):
+    port, store = dump_things_service
+    change_set_dir_both = tmp_path_factory.mktemp('create_change_set_both')
+    change_set_dir_single = tmp_path_factory.mktemp('create_change_set_single')
+
+    new_curated_records = _create_unique_records(30000, 5)
+
+    # Add new curated records to inbox and auto-curate them to move them to
+    # the curated area.
+    runner = CliRunner()
+
+    for path, opt_in, expected_paths in (
+            (change_set_dir_single, None, {'test_user_1', 'test_user_2'}),
+            (change_set_dir_both, 'test_user_1', {'test_user_1'}),
+    ):
+        for token in ('user_1', 'user_2'):
+            result = runner.invoke(
+                cli,
+                [f'--token={token}', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+                input='\n'.join(
+                    json.dumps(record, ensure_ascii=False) for record in new_curated_records.values()
+                ) + '\n'
+            )
+            assert result.exit_code == 0, f'dtc post-records with token {token} failed'
+
+        # Create a change set
+        result = runner.invoke(
+            cli,
+            [
+                     '--token=token-curator', 'auto-curate',
+            ] + (
+                ['-i', opt_in] if opt_in else []
+            ) + [
+                '--create-change-set', str(path),
+                f'http://127.0.0.1:{port}', 'collection_1',
+            ],
+        )
+
+        # Check that the change set contains the expected directories.
+        change_set_paths = set(
+            map(
+                lambda x: x.name,
+                path.glob('records/*')
+            )
+        )
+        assert change_set_paths == expected_paths
