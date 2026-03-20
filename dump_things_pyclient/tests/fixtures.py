@@ -26,7 +26,7 @@ type: collections
 version: 1
 collections:
   collection_1:
-    default_token: basic_access
+    default_token: user_1
     curated: {curated}
     incoming: {incoming}
     backend:
@@ -38,12 +38,18 @@ collections:
       submission_time_tag: https://time.example.com
 
 tokens:
-  basic_access:
-    user_id: tester
+  user_1:
+    user_id: test_user_1
     collections:
       collection_1:
         mode: WRITE_COLLECTION
-        incoming_label: tester
+        incoming_label: test_user_1
+  user_2:
+    user_id: test_user_1
+    collections:
+      collection_1:
+        mode: WRITE_COLLECTION
+        incoming_label: test_user_2
   token-curator:
     user_id: test_curator
     collections:
