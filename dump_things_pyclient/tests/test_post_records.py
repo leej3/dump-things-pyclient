@@ -18,7 +18,7 @@ def test_dtc_post_get_end_to_end(dump_things_service):
     runner = CliRunner()
     result = runner.invoke(
         cli,
-        ['--token=basic_access', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+        ['--token=user_1', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
         input='\n'.join(
             json.dumps(record, ensure_ascii=False) for record in records
         ) + '\n'
@@ -28,7 +28,7 @@ def test_dtc_post_get_end_to_end(dump_things_service):
     # Read all records from disk, check for annotations.
     for disk_record in map(
             lambda t: t[2],
-            read_records_from_store(store, incoming='tester', class_name='Person')
+            read_records_from_store(store, incoming='test_user_1', class_name='Person')
     ):
         if disk_record['given_name'].startswith('gustav'):
             assert 'annotations' in disk_record
@@ -37,7 +37,7 @@ def test_dtc_post_get_end_to_end(dump_things_service):
     cleaned_disk_records = tuple(
         map(
             lambda t: t[2],
-            read_records_from_store(store, incoming='tester', class_name='Person', remove_keys=['annotations', 'schema_type'])
+            read_records_from_store(store, incoming='test_user_1', class_name='Person', remove_keys=['annotations', 'schema_type'])
         )
     )
     assert all(r in cleaned_disk_records for r in records)
@@ -46,7 +46,7 @@ def test_dtc_post_get_end_to_end(dump_things_service):
     result = runner.invoke(
         cli,
         [
-            '--token=basic_access',
+            '--token=user_1',
             'get-records', f'http://127.0.0.1:{port}', 'collection_1'
         ],
     )
@@ -123,7 +123,7 @@ def test_dtc_post_curated(dump_things_service):
     result = runner.invoke(
         cli,
         [
-            '--token=basic_access',
+            '--token=user_1',
             'get-records',
             '--class', 'Person',
             f'http://127.0.0.1:{port}', 'collection_1'
@@ -160,7 +160,7 @@ def test_dtc_post_record_any_class(dump_things_service):
     result = runner.invoke(
         cli,
         [
-            '--token=basic_access',
+            '--token=user_1',
             'post-records',
             f'http://127.0.0.1:{port}', 'collection_1', '*',
         ],
@@ -174,7 +174,7 @@ def test_dtc_post_record_any_class(dump_things_service):
     # Check that the records were associated with the correct class on disk.
     # (This checks the interpretation of the schema_type attribute in the
     # input records and the interface implementation).
-    inbox = store / 'incoming' / 'tester' / 'Person'
+    inbox = store / 'incoming' / 'test_user_1' / 'Person'
     disk_records = tuple(
         yaml.load(yaml_file.read_text(), Loader=yaml.SafeLoader)
         for yaml_file in inbox.glob('**/*.yaml')
@@ -186,7 +186,7 @@ def test_dtc_post_record_any_class(dump_things_service):
 
     assert all(r in cleaned_disk_record for r in person_records)
 
-    inbox = store / 'incoming' / 'tester' / 'Document'
+    inbox = store / 'incoming' / 'test_user_1' / 'Document'
     disk_records = tuple(
         yaml.load(yaml_file.read_text(), Loader=yaml.SafeLoader)
         for yaml_file in inbox.glob('**/*.yaml')

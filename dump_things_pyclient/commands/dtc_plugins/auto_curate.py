@@ -62,8 +62,9 @@ stl_info = False
 @click.option(
     '--create-change-set',
     metavar='CHANGE_SET_DIR',
-    help='write a change set to the specified directory instead of modifying data on a server. A change set contains all changes that would be performed in the destination collection (as git-repo with modifications). '
-         '`annotations` are not included in the modifications, but are stored separately in the change set directory. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error',
+    help='move inbox content into a change set in the specified directory instead of modifying data on a server. A change set contains all changes that would be performed in the destination collection (as git-repo with modifications). '
+         '`annotations` are not included in the modifications, but are stored separately in the change set directory. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error. '
+         'NOTE: the records will be moved into the chage set, i.e., they will be removed from the inboxes.',
     type=click.Path(
         exists=False,
         file_okay=False,

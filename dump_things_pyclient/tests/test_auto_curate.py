@@ -1,5 +1,4 @@
 import json
-import posix
 import random
 import subprocess
 from itertools import chain
@@ -8,7 +7,6 @@ from click.testing import CliRunner
 
 from dump_things_pyclient.commands.dtc import cli
 from dump_things_pyclient.tests.common import read_records_from_store
-from pygments.lexers import r
 
 
 prefix = 'https://www.example.com/ac_e2e_test/'
@@ -42,7 +40,7 @@ def test_auto_curate_basic_end_to_end(dump_things_service):
     runner = CliRunner()
     result = runner.invoke(
         cli,
-        ['--token=basic_access', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+        ['--token=user_1', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
         input='\n'.join(
             json.dumps(record, ensure_ascii=False) for record in new_records
         ) + '\n'
@@ -62,7 +60,7 @@ def test_auto_curate_basic_end_to_end(dump_things_service):
     # Perform auto-curation
     result = runner.invoke(
         cli,
-        ['--token=token-curator', 'auto-curate', '-i', 'tester', f'http://127.0.0.1:{port}', 'collection_1'],
+        ['--token=token-curator', 'auto-curate', '-i', 'test_user_1', f'http://127.0.0.1:{port}', 'collection_1'],
     )
     assert result.exit_code == 0, 'dtc auto-curate failed'
 
@@ -70,7 +68,7 @@ def test_auto_curate_basic_end_to_end(dump_things_service):
     stored_inbox_records = tuple(
         map(
             lambda e: e[2],
-            read_records_from_store(store, incoming='tester')
+            read_records_from_store(store, incoming='test_user_1')
         )
     )
     assert stored_inbox_records == tuple(), 'Inbox not clean after auto-curation'
@@ -98,7 +96,7 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
     runner = CliRunner()
     result = runner.invoke(
         cli,
-        ['--token=basic_access', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+        ['--token=user_1', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
         input='\n'.join(
             json.dumps(record, ensure_ascii=False) for record in new_curated_records.values()
         ) + '\n'
@@ -108,7 +106,7 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
     # Perform auto-curation
     result = runner.invoke(
         cli,
-        ['--token=token-curator', 'auto-curate', '-i', 'tester', f'http://127.0.0.1:{port}', 'collection_1'],
+        ['--token=token-curator', 'auto-curate', '-i', 'test_user_1', f'http://127.0.0.1:{port}', 'collection_1'],
     )
     assert result.exit_code == 0, 'dtc auto-curate failed'
 
@@ -130,7 +128,7 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
     # inbox.
     result = runner.invoke(
         cli,
-        ['--token=basic_access', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+        ['--token=user_1', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
         input='\n'.join(
             json.dumps(record, ensure_ascii=False)
             for record in chain(modified_curated_records.values(), new_records.values())
@@ -138,8 +136,8 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
     )
     assert result.exit_code == 0, 'dtc post-records failed'
 
-    # Check that there are records in the incoming area of 'tester'
-    incoming_records = tuple(read_records_from_store(store=store, incoming='tester'))
+    # Check that there are records in the incoming area of 'test_user_1'
+    incoming_records = tuple(read_records_from_store(store=store, incoming='test_user_1'))
     assert incoming_records != tuple()
 
     # Create a change set
@@ -149,7 +147,7 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
             '--token=token-curator',
             'auto-curate',
             '--create-change-set', str(change_set_dir),
-            '-i', 'tester',
+            '-i', 'test_user_1',
             f'http://127.0.0.1:{port}', 'collection_1',
         ],
     )
@@ -168,7 +166,7 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
         if 'annotations' not in line
     ]
     assert len(lines) == len(new_records) + len(modified_curated_records), f'unexpected number of modified records: {len(lines)}'
-    assert all(l.startswith('M records/tester') for l in lines), f'unexpected status for modified records: {lines}'
+    assert all(l.startswith('M records/test_user_1') for l in lines), f'unexpected status for modified records: {lines}'
 
     # Check for expected diff content
     result = subprocess.run(
@@ -189,12 +187,12 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
     # Check that annotations are stored in the change set
     annotations = {
         int(p.name[-5:]): json.loads(p.read_text())
-        for p in (change_set_dir / 'annotations').glob('tester/*')
+        for p in (change_set_dir / 'annotations').glob('test_user_1/*')
     }
     assert len(annotations) == len(modified_curated_records) + len(new_curated_records)
 
     # Check that all inboxes are empty
-    incoming_records = tuple(read_records_from_store(store=store, incoming='tester'))
+    incoming_records = tuple(read_records_from_store(store=store, incoming='test_user_1'))
     assert incoming_records == tuple()
 
 
@@ -204,25 +202,25 @@ def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_fa
 
         new_records = _create_unique_records(40000, 5)
 
-        # Add new records to inbox of 'tester'.
+        # Add new records to inbox of 'test_user_1'.
         runner = CliRunner()
         result = runner.invoke(
             cli,
-            ['--token=basic_access', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+            ['--token=user_1', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
             input='\n'.join(
                 json.dumps(record, ensure_ascii=False) for record in new_records.values()
             ) + '\n'
         )
         assert result.exit_code == 0, 'dtc post-records failed'
 
-        # Create a change set with the records from 'tester's' inbox
+        # Create a change set with the records from 'test_user_1's' inbox
         result = runner.invoke(
             cli,
             [
                 '--token=token-curator',
                 'auto-curate',
                 '--create-change-set', str(change_set_dir),
-                '-i', 'tester',
+                '-i', 'test_user_1',
                 f'http://127.0.0.1:{port}', 'collection_1',
             ],
         )
@@ -302,7 +300,7 @@ def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_fa
         # Check that annotations were posted.
         annotations = {
             p.name.replace('-_', '/').replace('--', '-'): json.loads(p.read_text())
-            for p in change_set_dir.glob('annotations/tester/*')
+            for p in change_set_dir.glob('annotations/test_user_1/*')
         }
 
         for record in curated_records:
@@ -313,3 +311,51 @@ def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_fa
                     assert record['annotations'] == annotations[record['pid']]
             except ValueError:
                 continue
+
+
+def test_auto_curate_create_changeset_opt_in_end_to_end(dump_things_service, tmp_path_factory):
+    port, store = dump_things_service
+    change_set_dir_both = tmp_path_factory.mktemp('create_change_set_both')
+    change_set_dir_single = tmp_path_factory.mktemp('create_change_set_single')
+
+    new_curated_records = _create_unique_records(30000, 5)
+
+    # Add new curated records to inbox and auto-curate them to move them to
+    # the curated area.
+    runner = CliRunner()
+
+    for path, opt_in, expected_paths in (
+            (change_set_dir_single, None, {'test_user_1', 'test_user_2'}),
+            (change_set_dir_both, 'test_user_1', {'test_user_1'}),
+    ):
+        for token in ('user_1', 'user_2'):
+            result = runner.invoke(
+                cli,
+                [f'--token={token}', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+                input='\n'.join(
+                    json.dumps(record, ensure_ascii=False) for record in new_curated_records.values()
+                ) + '\n'
+            )
+            assert result.exit_code == 0, f'dtc post-records with token {token} failed'
+
+        # Create a change set
+        result = runner.invoke(
+            cli,
+            [
+                     '--token=token-curator', 'auto-curate',
+            ] + (
+                ['-i', opt_in] if opt_in else []
+            ) + [
+                '--create-change-set', str(path),
+                f'http://127.0.0.1:{port}', 'collection_1',
+            ],
+        )
+
+        # Check that the change set contains the expected directories.
+        change_set_paths = set(
+            map(
+                lambda x: x.name,
+                path.glob('records/*')
+            )
+        )
+        assert change_set_paths == expected_paths
