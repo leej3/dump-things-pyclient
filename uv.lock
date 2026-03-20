@@ -8,9 +8,6 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 
-[options]
-prerelease-mode = "allow"
-
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.6.1"
@@ -449,8 +446,8 @@ tests = [
 [package.metadata]
 requires-dist = [
     { name = "click" },
-    { name = "dump-things-service", marker = "extra == 'tests'", specifier = ">5.5.0" },
-    { name = "dump-things-service", marker = "extra == 'ttl'", specifier = ">5.5.0" },
+    { name = "dump-things-service", marker = "extra == 'tests'", specifier = ">=5.6.0" },
+    { name = "dump-things-service", marker = "extra == 'ttl'", specifier = ">=5.6.0" },
     { name = "pytest", marker = "extra == 'tests'", specifier = ">=9.0.1" },
     { name = "pyyaml" },
     { name = "requests" },
@@ -460,7 +457,7 @@ provides-extras = ["ttl", "tests"]
 
 [package.metadata.requires-dev]
 tests = [
-    { name = "dump-things-service", specifier = ">=5.5.0" },
+    { name = "dump-things-service", specifier = ">=5.6.0" },
     { name = "linkml", specifier = ">=1.10.0" },
     { name = "linkml-runtime", specifier = ">=1.10.0" },
     { name = "pytest", specifier = ">=9.0.1" },
@@ -468,7 +465,7 @@ tests = [
 
 [[package]]
 name = "dump-things-service"
-version = "5.6.0a1"
+version = "5.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -486,7 +483,7 @@ dependencies = [
     { name = "uvicorn" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e3/92/6b1df85af866937a4e56e6c1349c356dd57af42559c105f228105fec0a9a/dump_things_service-5.6.0a1-py3-none-any.whl", hash = "sha256:9c1034dbe1ebd45672f299d9039583082adbc1b3792d2aebc966c3cece306111", size = 93184, upload-time = "2026-03-19T12:16:34.761Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/7a/f690e6afe270d60caa22a547a0d45bf35e5e1bb73a75bcca4be15d075349/dump_things_service-5.6.0-py3-none-any.whl", hash = "sha256:0e5e49777ae17ebff3109fcb92ad4871a55979f34531eced04f67486259acce5", size = 89721, upload-time = "2026-03-20T11:50:39.605Z" },
 ]
 
 [[package]]
