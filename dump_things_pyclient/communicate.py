@@ -497,6 +497,7 @@ def curated_write_record(
         collection: str,
         class_name: str,
         record: dict,
+        author_id: str | None = None,
         token: str | None = None,
         session: Session | None = None,
 ) -> list[JSON]:
@@ -511,6 +512,9 @@ def curated_write_record(
     :param collection: the name of the collection
     :param class_name: the class of the record given in `record`
     :param record: dict: the record that should be written
+    :param author_id: [optional] if set, send the given author ID to the
+           server, which will use it in audit logs. If not set, the server will
+           use the curator's ID as author ID.
     :param token: [optional] if set, a token to authenticate against
            the endpoint, if None: no token will be sent to the endpoint
            A given token must have curator-rights for the collection
@@ -521,6 +525,7 @@ def curated_write_record(
     return _post_to_url(
         url=_build_url(service_url, collection, f'curated/record/{class_name}'),
         token=token,
+        params={'author_id': author_id} if author_id else {},
         session=session,
         json=record,
     )
