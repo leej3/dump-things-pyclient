@@ -1,3 +1,10 @@
+# 0.2.15 (2026-03-23)
+
+# New features
+
+- Add `--author-id`-option to `dtc` subcommands `auto-curate` and `post-records`.
+
+
 # 0.2.14 (2026-03-10)
 
 ## Improvements
