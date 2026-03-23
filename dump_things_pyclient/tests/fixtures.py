@@ -40,7 +40,7 @@ collections:
     audit_backends:
       - type: gitaudit
         path: {{gitaudit_path}}
-
+        auto_flush_timeout: 1
 tokens:
   user_1:
     user_id: test_user_1
