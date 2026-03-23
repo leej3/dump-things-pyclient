@@ -364,6 +364,28 @@ wheels = [
 ]
 
 [[package]]
+name = "datalad-core"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "datasalad" },
+    { name = "git-annex" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a3/a6/a1c7dc3fa5ea79f67f009a6f02bce58ff122477b6efbe1c1bb6adf51212f/datalad_core-0.2.0.tar.gz", hash = "sha256:5a13c76e4d07776e89842ee47ccb9ebf6d97498eaf2264500d3eb00a11f842bd", size = 88855, upload-time = "2026-03-19T17:22:36.886Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f1/24/f4c1e1e4f341e53459253796be7edb2bce4460b0e6f40928ef21e36b5077/datalad_core-0.2.0-py3-none-any.whl", hash = "sha256:641135090635f4b0f79493535b2b634b0975ffce07d9575d426ea69ebe519880", size = 106604, upload-time = "2026-03-19T17:22:38.241Z" },
+]
+
+[[package]]
+name = "datasalad"
+version = "0.6.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/04/94/5deda86a7bac80eeba4b73849a2ddef8028be5f398e326c992f24f49d850/datasalad-0.6.0.tar.gz", hash = "sha256:37fdb7fcee53ac636073d539a160a4f92b129183db3fbacfeda0ff43d4313e14", size = 59402, upload-time = "2025-07-16T09:09:14.298Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ab/93/102c724e2c364b7dfbad5e2725823a9ac4f274a13719095e5db11f17248d/datasalad-0.6.0-py3-none-any.whl", hash = "sha256:b5ee4494639019cf2bc8a2d41c5a6c44e3374c72f2be8dd6f6a3a4959e9c2389", size = 65219, upload-time = "2025-07-16T09:09:12.588Z" },
+]
+
+[[package]]
 name = "deprecated"
 version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -415,6 +437,7 @@ ttl = [
 
 [package.dev-dependencies]
 tests = [
+    { name = "datalad-core" },
     { name = "dump-things-service" },
     { name = "linkml" },
     { name = "linkml-runtime" },
@@ -424,8 +447,8 @@ tests = [
 [package.metadata]
 requires-dist = [
     { name = "click" },
-    { name = "dump-things-service", marker = "extra == 'tests'", specifier = ">=5.3.0" },
-    { name = "dump-things-service", marker = "extra == 'ttl'", specifier = ">=5.3.0" },
+    { name = "dump-things-service", marker = "extra == 'tests'", specifier = ">=5.6.1" },
+    { name = "dump-things-service", marker = "extra == 'ttl'", specifier = ">=5.6.1" },
     { name = "pytest", marker = "extra == 'tests'", specifier = ">=9.0.1" },
     { name = "pyyaml" },
     { name = "requests" },
@@ -435,7 +458,8 @@ provides-extras = ["ttl", "tests"]
 
 [package.metadata.requires-dev]
 tests = [
-    { name = "dump-things-service", specifier = ">=5.3.0" },
+    { name = "datalad-core", specifier = ">=0.2.0" },
+    { name = "dump-things-service", specifier = ">=5.6.1" },
     { name = "linkml", specifier = ">=1.10.0" },
     { name = "linkml-runtime", specifier = ">=1.10.0" },
     { name = "pytest", specifier = ">=9.0.1" },
@@ -443,11 +467,12 @@ tests = [
 
 [[package]]
 name = "dump-things-service"
-version = "5.5.0"
+version = "5.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "click" },
+    { name = "datalad-core" },
     { name = "fastapi", extra = ["standard"] },
     { name = "fastapi-pagination" },
     { name = "fsspec" },
@@ -460,7 +485,7 @@ dependencies = [
     { name = "uvicorn" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/24/c5/c9318fb6c180f38fd9d133ded13832dc6c59374c8116297b5c3e5e31663c/dump_things_service-5.5.0-py3-none-any.whl", hash = "sha256:ab96ce2777a753f433f90cfd539a4e4d6d8ef8cf3a9d26f9140487436e2a1181", size = 82716, upload-time = "2026-02-19T22:27:51.517Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/fa/48712a02d35afbcd3403c7136f9ee986a5aac3c7e329603177ca0d4661c3/dump_things_service-5.6.1-py3-none-any.whl", hash = "sha256:653c963b38d6eb053362c52a922ec1d56dc14acfc2b9a56189d4d88bd10dd7dc", size = 90221, upload-time = "2026-03-23T08:07:46.736Z" },
 ]
 
 [[package]]
@@ -782,6 +807,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/51/7c/f60c259dcbf4f0c47cc4ddb8f7720d2dcdc8888c8e5ad84c73ea4531cc5b/fsspec-2026.2.0.tar.gz", hash = "sha256:6544e34b16869f5aacd5b90bdf1a71acb37792ea3ddf6125ee69a22a53fb8bff", size = 313441, upload-time = "2026-02-05T21:50:53.743Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e6/ab/fb21f4c939bb440104cc2b396d3be1d9b7a9fd3c6c2a53d98c45b3d7c954/fsspec-2026.2.0-py3-none-any.whl", hash = "sha256:98de475b5cb3bd66bedd5c4679e87b4fdfe1a3bf4d707b151b3c07e58c9a2437", size = 202505, upload-time = "2026-02-05T21:50:51.819Z" },
+]
+
+[[package]]
+name = "git-annex"
+version = "10.20260316"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e5/09/8a6fe029eae7c86ef36e123aa01e849245feac95d5088a34d7136fee8d9c/git_annex-10.20260316-py3-none-macosx_14_0_arm64.whl", hash = "sha256:171e0e096b7551cbedf7dc04eb5254721dbcdf9d18706fc7e926443afba777dc", size = 36279485, upload-time = "2026-03-17T17:33:31.127Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/a4/f69d1f801d8d5a8fc03392718f737cfe1850706ad053eb06234ddf3cfd7a/git_annex-10.20260316-py3-none-macosx_15_0_x86_64.whl", hash = "sha256:21fc91c6fb31abe38890d774ed5b39436cfd3fe589e38772be519f5e633d71b8", size = 14231272, upload-time = "2026-03-17T17:51:37.648Z" },
+    { url = "https://files.pythonhosted.org/packages/25/e1/04428018a0716a95f714fc0ce1a081e56c7796273ca3a959638d5b01643a/git_annex-10.20260316-py3-none-manylinux_2_34_aarch64.whl", hash = "sha256:9ddc96a077283df17c02b287fc07874546fc9cd32dc3904d996bc841ac04cdf7", size = 26247156, upload-time = "2026-03-17T17:24:28.34Z" },
+    { url = "https://files.pythonhosted.org/packages/0f/36/b5f70dade258ce23ac0a7b33e4c8184be3dadb5a9fbad0bb773927ae1248/git_annex-10.20260316-py3-none-manylinux_2_34_x86_64.whl", hash = "sha256:157ec16270aa3cd6fd45f16de8963d9f9c298c260ec0fd460c92a2a52ea5a789", size = 21888939, upload-time = "2026-03-17T17:27:02.262Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/12/9689ee50c88d5632e612703505b104ae41a3f2d8b9a1fd27cb2f4744c3ae/git_annex-10.20260316-py3-none-win_amd64.whl", hash = "sha256:8bc63486ee1beffd7200f4e7e3323123641dd146067b104547bd85209b00b9b6", size = 27056643, upload-time = "2026-03-17T17:31:17.57Z" },
 ]
 
 [[package]]

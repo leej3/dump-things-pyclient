@@ -44,6 +44,12 @@ console = Console(file=sys.stderr)
     help='store record directly in curated area instead of an inbox. (Note: requires a token with curator rights)'
 )
 @click.option(
+    '--author_id',
+    metavar='AUTHOR_ID',
+    default=None,
+    help='if --curated is provided, specify an author ID that will be stored in the audit log for the posted change (AUTHOR_ID must not contain whitespace).'
+)
+@click.option(
     '--ignore-errors',
     default=False,
     is_flag=True,
@@ -61,6 +67,7 @@ def cli(
         collection,
         cls,
         curated,
+        author_id,
         ignore_errors,
         dry_run,
 ):
@@ -95,6 +102,7 @@ def cli(
             collection,
             cls,
             curated,
+            author_id,
             ignore_errors,
             dry_run,
         )
@@ -107,6 +115,7 @@ def post_records(
         collection,
         cls,
         curated,
+        author_id,
         ignore_errors,
         dry_run,
 ) -> int:
@@ -117,8 +126,10 @@ def post_records(
 
     if curated:
         write_record = curated_write_record
+        keyword_args = {'author_id': author_id}
     else:
         write_record = collection_write_record
+        keyword_args = {}
 
     failed = []
     session = get_session()
@@ -157,6 +168,7 @@ def post_records(
                 record=record,
                 token=token,
                 session=session,
+                **keyword_args,
             )
         except HTTPError as e:
             _handle_http_error(failed, index, line, e)

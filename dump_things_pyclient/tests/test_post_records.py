@@ -1,8 +1,11 @@
 import json
+import subprocess
+import time
 
 import yaml
 from click.testing import CliRunner
 
+from .fixtures import audit_log
 from dump_things_pyclient.commands.dtc import cli
 from dump_things_pyclient.tests.common import read_records_from_store
 
@@ -94,7 +97,10 @@ def test_dtc_post_curated(dump_things_service):
         cli,
         [
             '--token=token-curator',
-            'post-records', '--curated', f'http://127.0.0.1:{port}', 'collection_1', 'Person'
+            'post-records',
+            '--curated',
+            '--author_id', 'author_1@example.com',
+            f'http://127.0.0.1:{port}', 'collection_1', 'Person'
         ],
         input='\n'.join(
             json.dumps(record, ensure_ascii=False) for record in records
@@ -134,6 +140,23 @@ def test_dtc_post_curated(dump_things_service):
     assert len(returned_records) >= len(records)
     assert all(r in returned_records for r in records)
 
+    # Check audit log
+    time.sleep(1)
+    audit_log_report = [
+        json.loads(line)
+        for line in subprocess.run(
+            ['dump-things-gitaudit-report', store / audit_log, '.*' ],
+            capture_output = True,
+            check=True,
+        ).stdout.decode().splitlines()
+    ]
+    # Check that the author ID shows up in the log of `hans_*`-records
+    assert len(audit_log_report) >= 5, 'Audit log report: entry count mismatch'
+    assert all(
+        entry['author-id'] == 'author_1@example.com' for entry in audit_log_report
+        if entry['resulting-record'].find('given_name: hans_') >= 0
+    )
+
 
 def test_dtc_post_record_any_class(dump_things_service):
     port, store = dump_things_service
@@ -162,6 +185,7 @@ def test_dtc_post_record_any_class(dump_things_service):
         [
             '--token=user_1',
             'post-records',
+            '--author_id', 'author_1@example.org',
             f'http://127.0.0.1:{port}', 'collection_1', '*',
         ],
         input='\n'.join(

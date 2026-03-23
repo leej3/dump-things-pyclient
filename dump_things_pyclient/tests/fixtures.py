@@ -13,6 +13,7 @@ from dump_things_service import config_file_name
 # String representation of curated- and incoming-path
 curated = 'curated'
 incoming = 'incoming'
+audit_log = 'audit_log'
 
 # Path to a local simple test schema
 schema_path = Path(__file__).parent / 'assets' / 'pyclient_testschema.yaml'
@@ -36,7 +37,10 @@ collections:
     submission_tags:
       submitter_id_tag: https://submitter.example.com
       submission_time_tag: https://time.example.com
-
+    audit_backends:
+      - type: gitaudit
+        path: {{gitaudit_path}}
+        auto_flush_timeout: 1
 tokens:
   user_1:
     user_id: test_user_1
@@ -73,7 +77,10 @@ def dump_stores_simple(tmp_path_factory):
 
     # Write the global config file, create collection directories, and write
     # the collection config file.
-    (tmp_path / config_file_name).write_text(global_config_text)
+    global_config_with_audit = global_config_text.format(
+        gitaudit_path=str(tmp_path / audit_log)
+    )
+    (tmp_path / config_file_name).write_text(global_config_with_audit)
     (tmp_path / curated).mkdir(parents=True, exist_ok=True)
     (tmp_path / incoming).mkdir(parents=True, exist_ok=True)
     (tmp_path / curated / config_file_name).write_text(collection_1_config)
