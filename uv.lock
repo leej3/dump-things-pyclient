@@ -365,15 +365,15 @@ wheels = [
 
 [[package]]
 name = "datalad-core"
-version = "0.1.2"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "datasalad" },
     { name = "git-annex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/6f/6cb107f99cbaa7b40f05dd1f24c05d556eb171af9de8966450c22e682a90/datalad_core-0.1.2.tar.gz", hash = "sha256:2c066d2f889206063755bab8a1d010bbc92fcf8834a042a248967dda9c317fee", size = 82637, upload-time = "2025-11-14T12:13:26.895Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a3/a6/a1c7dc3fa5ea79f67f009a6f02bce58ff122477b6efbe1c1bb6adf51212f/datalad_core-0.2.0.tar.gz", hash = "sha256:5a13c76e4d07776e89842ee47ccb9ebf6d97498eaf2264500d3eb00a11f842bd", size = 88855, upload-time = "2026-03-19T17:22:36.886Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/be/2e/e3b687dcf713810a98864b1041ef4684049610d744edf232920b6bf920ca/datalad_core-0.1.2-py3-none-any.whl", hash = "sha256:19f9fc8750f01ba1c404c1ac2392ac4fe011df4a27151eac1f68f0e0b4652876", size = 91336, upload-time = "2025-11-14T12:13:29.107Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/24/f4c1e1e4f341e53459253796be7edb2bce4460b0e6f40928ef21e36b5077/datalad_core-0.2.0-py3-none-any.whl", hash = "sha256:641135090635f4b0f79493535b2b634b0975ffce07d9575d426ea69ebe519880", size = 106604, upload-time = "2026-03-19T17:22:38.241Z" },
 ]
 
 [[package]]
@@ -437,6 +437,7 @@ ttl = [
 
 [package.dev-dependencies]
 tests = [
+    { name = "datalad-core" },
     { name = "dump-things-service" },
     { name = "linkml" },
     { name = "linkml-runtime" },
@@ -457,6 +458,7 @@ provides-extras = ["ttl", "tests"]
 
 [package.metadata.requires-dev]
 tests = [
+    { name = "datalad-core", specifier = ">=0.2.0" },
     { name = "dump-things-service", specifier = ">=5.6.1" },
     { name = "linkml", specifier = ">=1.10.0" },
     { name = "linkml-runtime", specifier = ">=1.10.0" },
