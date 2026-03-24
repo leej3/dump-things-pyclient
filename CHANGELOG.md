@@ -1,3 +1,13 @@
+# 0.2.16 (2026-03-24)
+
+# New features
+
+- Add `--keep-inboxes`-option to `dtc` subcommands `auto-curate`. If this flag 
+  is provided, inboxes will not be deleted on `auto-curate` (this is independent
+  from the curation destination, i.e., inboxes will be kept whether
+  `--create-change-set` is defined or not).
+
+
 # 0.2.15 (2026-03-23)
 
 # New features
