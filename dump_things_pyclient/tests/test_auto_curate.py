@@ -3,10 +3,14 @@ import random
 import subprocess
 from itertools import chain
 
+import pytest
 from click.testing import CliRunner
 
 from dump_things_pyclient.commands.dtc import cli
-from dump_things_pyclient.tests.common import read_records_from_store
+from dump_things_pyclient.tests.common import (
+    add_unique_records,
+    read_records_from_store,
+)
 
 
 prefix = 'https://www.example.com/ac_e2e_test/'
@@ -359,3 +363,42 @@ def test_auto_curate_create_changeset_opt_in_end_to_end(dump_things_service, tmp
             )
         )
         assert change_set_paths == expected_paths
+
+
+@pytest.mark.parametrize('create_changeset', [True, False])
+def test_keep_inboxes(dump_things_service, tmp_path_factory, create_changeset):
+    port, store = dump_things_service
+    if create_changeset:
+        change_set_dir = tmp_path_factory.mktemp('create_changeset_keep_inboxes')
+    unique_records = add_unique_records(
+        port,
+        'collection_1',
+        5,
+        f'test_keep_inboxes_{create_changeset}',
+        token='user_1',
+    )
+
+    runner = CliRunner()
+    result = runner.invoke(
+        cli,
+        [
+            '--token=token-curator',
+            'auto-curate',
+        ] + (['--create-change-set', str(change_set_dir)] if create_changeset else []) + [
+            '--keep-inboxes',
+            f'http://127.0.0.1:{port}', 'collection_1',
+        ],
+    )
+    assert result.exit_code == 0, 'auto-curate --keep-inboxes failed'
+
+    cleaned_incoming_records = [
+        {k: v for k, v in record_info[2].items() if k not in ('annotations',)}
+        for record_info in read_records_from_store(
+            store,
+            collection='collection_1',
+            incoming='test_user_1',
+            class_name='Person',
+        )
+    ]
+    for record in unique_records.values():
+        assert record in cleaned_incoming_records

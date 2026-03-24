@@ -1,7 +1,14 @@
+import random
 from pathlib import Path
 from typing import Generator
 
 import yaml
+from sqlalchemy import union
+
+from dump_things_pyclient.communicate import collection_write_record
+
+# This prefix is used for the PIDs of all automatically created test records
+default_prefix = 'https://x.y.z/test/'
 
 
 def read_records_from_store(
@@ -61,3 +68,38 @@ def read_records_from_store(
             )
         else:
             yield (record_path, user_id, record)
+
+
+def add_unique_records(
+        port: int,
+        collection: str,
+        number_of_entries: int,
+        unifying_string: str,
+        token: str | None = None,
+) -> dict:
+
+    records = _create_unique_records(number_of_entries, unifying_string)
+    for record in records.values():
+        collection_write_record(
+            service_url=f'http://127.0.0.1:{port}/',
+            collection=collection,
+            class_name='Person',
+            record=record,
+            token=token,
+        )
+    return records
+
+
+def _create_unique_records(
+        number_of_records: int,
+        unifying_string: str,
+) -> dict[int, dict]:
+    return {
+        pid: {
+            'schema_type': 'test:Person',
+            'pid': default_prefix + f'person_{unifying_string}_{pid}',
+            'family_name': f'grieg_{unifying_string}_{pid}',
+            'given_name': f'erwin_{unifying_string}_{pid}',
+        }
+        for pid in range(number_of_records)
+    }

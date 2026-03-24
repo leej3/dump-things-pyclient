@@ -64,7 +64,7 @@ stl_info = False
     metavar='CHANGE_SET_DIR',
     help='move inbox content into a change set in the specified directory instead of modifying data on a server. A change set contains all changes that would be performed in the destination collection (as git-repo with modifications). '
          '`annotations` are not included in the modifications, but are stored separately in the change set directory. If the directory does not exist, it will be created. Specifying an existing directory that is not empty is an error. '
-         'NOTE: the records will be moved into the chage set, i.e., they will be removed from the inboxes.',
+         'NOTE: the records will be moved into the change set, i.e., they will be removed from the inboxes, unless `--keep-inbox` is specified.',
     type=click.Path(
         exists=False,
         file_okay=False,
@@ -89,6 +89,13 @@ stl_info = False
         allow_dash=False,
         path_type=Path,
     ),
+)
+@click.option(
+    '--keep-inboxes',
+    help='do not remove records from inbox when auto-curating them. By default `auto-curate` (with and without `--create-change-set`) '
+         'removes records from the processed inboxes. This flag prevents this removal.',
+    default=False,
+    is_flag=True,
 )
 @click.option(
     '--add-annotations',
@@ -146,6 +153,7 @@ def cli(
         destination_token,
         create_change_set,
         post_change_set,
+        keep_inboxes,
         add_annotations,
         author_id,
         pid,
@@ -181,6 +189,7 @@ def cli(
                 destination_token,
                 create_change_set,
                 post_change_set,
+                keep_inboxes,
                 add_annotations,
                 author_id,
                 pid,
@@ -207,6 +216,7 @@ def auto_curate(
         destination_token,
         create_change_set,
         post_change_set,
+        keep_inboxes,
         add_annotations,
         author_id,
         pid,
@@ -352,6 +362,7 @@ def auto_curate(
                 destination_collection=destination_collection,
                 destination_token=destination_token,
                 pid=pid,
+                keep_inboxes=keep_inboxes,
                 dry_run=dry_run,
                 session=session,
             )
@@ -391,6 +402,7 @@ def auto_curate(
                 destination_token=destination_token,
                 author_id=author_id,
                 pid=pid,
+                keep_inboxes=keep_inboxes,
                 dry_run=dry_run,
                 session=session,
             )
@@ -416,6 +428,7 @@ def _curate_records(
         destination_token: str,
         author_id: str | None,
         pid: str | None,
+        keep_inboxes: bool,
         dry_run: bool,
         session: Session,
 ) -> int:
@@ -434,41 +447,43 @@ def _curate_records(
 
         if dry_run:
             console.print(f'[DRY_RUN]:WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
-            console.print(f'[DRY_RUN]:DELETE record [green]"{record["pid"]}"[/green] from inbox "{label}" of collection "{collection}" on "{service_url}"')
-            continue
+        else:
+            # Store record in destination collection
+            try:
+                curated_write_record(
+                    service_url=destination_service_url,
+                    collection=destination_collection,
+                    class_name=class_name,
+                    record=record,
+                    author_id=author_id,
+                    token=destination_token,
+                    session=session,
+                )
+            except HTTPError as e:
+                console.print(
+                    f'[red]Error[/red]: writing record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+                )
+                return 1
 
-        # Store record in destination collection
-        try:
-            curated_write_record(
-                service_url=destination_service_url,
-                collection=destination_collection,
-                class_name=class_name,
-                record=record,
-                author_id=author_id,
-                token=destination_token,
-                session=session,
-            )
-        except HTTPError as e:
-            console.print(
-                f'[red]Error[/red]: writing record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
-            )
-            return 1
-
-        # Delete record from incoming area
-        try:
-            incoming_delete_record(
-                service_url=service_url,
-                collection=collection,
-                label=label,
-                pid=record['pid'],
-                token=curator_token,
-                session=session,
-            )
-        except HTTPError as e:
-            console.print(
-                f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
-            )
-            return 1
+        if not keep_inboxes:
+            if dry_run:
+                console.print(f'[DRY_RUN]:DELETE record [green]"{record["pid"]}"[/green] from inbox "{label}" of collection "{collection}" on "{service_url}"')
+            else:
+                # Delete record from incoming area
+                try:
+                    incoming_delete_record(
+                        service_url=service_url,
+                        collection=collection,
+                        label=label,
+                        pid=record['pid'],
+                        token=curator_token,
+                        session=session,
+                    )
+                except HTTPError as e:
+                    console.print(
+                        f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+                    )
+                    return 1
     return 0
 
 
@@ -509,6 +524,7 @@ def _update_change_set(
         destination_collection: str,
         destination_token: str,
         pid: str | None,
+        keep_inboxes: bool,
         dry_run: bool,
         session: Session,
 ) -> int:
@@ -591,24 +607,25 @@ def _update_change_set(
                 encoding='utf8'
             )
 
-        if dry_run:
-            console.print(f'[DRY_RUN]:DELETING record with pid [green]{record["pid"]}[/green]')
-        else:
-            # Delete record from incoming area
-            try:
-                incoming_delete_record(
-                    service_url=destination_service_url,
-                    collection=destination_collection,
-                    label=label,
-                    pid=record['pid'],
-                    token=destination_token,
-                    session=session,
-                )
-            except HTTPError as e:
-                console.print(
-                    f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
-                )
-                return 1
+        if not keep_inboxes:
+            if dry_run:
+                console.print(f'[DRY_RUN]:DELETING record with pid [green]{record["pid"]}[/green]')
+            else:
+                # Delete record from incoming area
+                try:
+                    incoming_delete_record(
+                        service_url=destination_service_url,
+                        collection=destination_collection,
+                        label=label,
+                        pid=record['pid'],
+                        token=destination_token,
+                        session=session,
+                    )
+                except HTTPError as e:
+                    console.print(
+                        f'[red]Error[/red]: deleting record with pid [green]{record["pid"]}[/green] failed: {e}: {e.response.text}',
+                    )
+                    return 1
 
     if dry_run:
         console.print(f'[DRY_RUN]:GIT COMMIT in {change_set}')
