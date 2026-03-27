@@ -7,11 +7,12 @@ import rich_click as click
 from rich.console import Console
 from rich.progress import track
 
+from .common.record_comparer import RecordComparer
 from ...communicate import (
     HTTPError,
     curated_write_record,
     collection_write_record,
-    get_session,
+    get_session, curated_read_record_with_pid, incoming_read_record_with_pid,
 )
 from .common.prefix import de_prefix
 
@@ -56,6 +57,26 @@ console = Console(file=sys.stderr)
     help='ignore errors when posting a record and continue with remaining records',
 )
 @click.option(
+    '--only-if-modifying',
+    help='if provided, and if `--curated` is provided,  a record will only be '
+         'posted, if it does not yet exist '
+         'in the destination, or if the posted record modifies the existing '
+         'record (to ignore certain record entries, for example, `annotations`, '
+         'when comparing records, use the option --ignore-spec.',
+    default=False,
+    is_flag=True,
+)
+@click.option(
+    '--ignore-spec',
+    metavar='IGNORE_SPEC',
+    help='define record-attributes, for example `annotations`,  that should be '
+         'ignored when checking for existing records (for a description of the '
+         'specification syntax check the docstring of '
+         '`dump_things_pyclient.commands.dtc_plugins.common.record_comparer.RecordComparer`).',
+    default=None,
+    is_flag=False,
+)
+@click.option(
     '--dry-run', '-d',
     help='if provided, do not alter any data, instead print what would be done',
     default=False,
@@ -69,6 +90,8 @@ def cli(
         curated,
         author_id,
         ignore_errors,
+        only_if_modifying,
+        ignore_spec,
         dry_run,
 ):
     """Read records of class CLASS from standard input and store them in
@@ -104,6 +127,8 @@ def cli(
             curated,
             author_id,
             ignore_errors,
+            only_if_modifying,
+            ignore_spec,
             dry_run,
         )
     )
@@ -117,6 +142,8 @@ def post_records(
         curated,
         author_id,
         ignore_errors,
+        only_if_modifying,
+        ignore_spec,
         dry_run,
 ) -> int:
     token = obj
@@ -130,6 +157,16 @@ def post_records(
     else:
         write_record = collection_write_record
         keyword_args = {}
+
+    record_comparer = None
+    if only_if_modifying:
+        if not curated:
+            console.print('[yellow]Warning[/yellow]: ignoring --only-if-modifying because --curated was not provided')
+        else:
+            record_comparer = RecordComparer(ignore_spec=ignore_spec)
+    else:
+        if ignore_spec:
+            console.print('[yellow]Warning[/yellow]: ignoring --ignore-spec because --only-if-modifying was not provided')
 
     failed = []
     session = get_session()
@@ -152,6 +189,19 @@ def post_records(
                 break
         else:
             class_name = cls
+
+        if record_comparer:
+            existing_record = curated_read_record_with_pid(
+                service_url=service_url,
+                collection=collection,
+                pid=record['pid'],
+                token=token,
+                session=session,
+            )
+            if existing_record:
+                if record_comparer.is_equal(existing_record, record):
+                    console.print(f'skipping writing of record [green]{record["pid"]}[/green] because a matching record already exists')
+                    continue
 
         if dry_run:
             if curated:
