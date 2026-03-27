@@ -62,7 +62,7 @@ console = Console(file=sys.stderr)
          'posted, if it does not yet exist '
          'in the destination, or if the posted record modifies the existing '
          'record (to ignore certain record entries, for example, `annotations`, '
-         'when comparing records, use the option --ignore-spec.',
+         'when comparing records, use the option --ignore-spec).',
     default=False,
     is_flag=True,
 )
