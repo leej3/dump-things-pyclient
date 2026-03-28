@@ -24,6 +24,7 @@ from ...communicate import (
     incoming_read_labels,
     incoming_read_records,
 )
+from .common.record_comparer import RecordComparer
 
 
 subcommand_name = 'auto-curate'
@@ -80,7 +81,9 @@ stl_info = False
     help='read the change set at CHANGE_SET_DIR and post it to the curated area of the given destination server and collection. '
          'If `--add-annotations` is provided in addition, the annotations that were recorded in the records in the incoming areas '
          'are added to the respective records before posting them to the destination (--post-change-set and '
-         '--create-change-set are mutually exclusive)',
+         '--create-change-set are mutually exclusive). If `--only-if-modifying` is provided, a record from the change '
+         'will only be posted, if an "identical" record is not already in the destination. Here "identical" means that the '
+         'records are identical if the attributed defined in `--ignore-spec` are ignored.',
     type=click.Path(
         exists=True,
         file_okay=False,
@@ -139,6 +142,27 @@ stl_info = False
     is_flag=True,
 )
 @click.option(
+    '--only-if-modifying',
+    help='if provided a record will only be posted, if it does not yet exist '
+         'in the destination, or if the posted record modifies the existing '
+         'record (to ignore certain record entries, for example, `annotations`, '
+         'when comparing records, use the option --ignore-spec). NOTE: even if '
+         'a record is no posted, it will be removed from its inbox (unless '
+         '`--keep-inboxes` is provided).',
+    default=False,
+    is_flag=True,
+)
+@click.option(
+    '--ignore-spec',
+    metavar='IGNORE_SPEC',
+    help='define record-attributes, for example `annotations`, that should be '
+         'ignored when checking for existing records (for a description of the '
+         'specification syntax check the docstring of '
+         '`dump_things_pyclient.commands.dtc_plugins.common.record_comparer.RecordComparer`).',
+    default=None,
+    is_flag=False,
+)
+@click.option(
     '--dry-run', '-d',
     help='if provided, do not alter any data, instead print what would be done',
     default=False,
@@ -161,6 +185,8 @@ def cli(
         include,
         list_labels,
         list_records,
+        only_if_modifying,
+        ignore_spec,
         dry_run,
 ):
     """Automatically move records from the incoming areas of the collection
@@ -197,6 +223,8 @@ def cli(
                 include,
                 list_labels,
                 list_records,
+                only_if_modifying,
+                ignore_spec,
                 dry_run,
             )
         )
@@ -224,6 +252,8 @@ def auto_curate(
         include,
         list_labels,
         list_records,
+        only_if_modifying,
+        ignore_spec,
         dry_run,
 ):
     curator_token = obj
@@ -384,6 +414,8 @@ def auto_curate(
                 author_id=author_id,
                 pid=pid,
                 add_annotations=add_annotations,
+                only_if_modifying=only_if_modifying,
+                ignore_spec=ignore_spec,
                 dry_run=dry_run,
                 session=session,
             )
@@ -403,6 +435,8 @@ def auto_curate(
                 author_id=author_id,
                 pid=pid,
                 keep_inboxes=keep_inboxes,
+                only_if_modifying=only_if_modifying,
+                ignore_spec=ignore_spec,
                 dry_run=dry_run,
                 session=session,
             )
@@ -429,9 +463,19 @@ def _curate_records(
         author_id: str | None,
         pid: str | None,
         keep_inboxes: bool,
+        only_if_modifying: bool,
+        ignore_spec: str | None,
         dry_run: bool,
         session: Session,
 ) -> int:
+
+    record_comparer = None
+    if only_if_modifying:
+        record_comparer = RecordComparer(ignore_spec=ignore_spec)
+    else:
+        if ignore_spec:
+            console.print('[yellow]Warning[/yellow]: ignoring --ignore-spec because --only-if-modifying was not provided')
+
     for record, _, _, _, _ in source:
         if pid:
             if record['pid'] not in pid:
@@ -444,6 +488,19 @@ def _curate_records(
         if class_name is None:
             console.print(f'[yellow]Warning[/yellow]: could not determine class in record [yellow]{record["pid"]}[/yellow], ignoring it.')
             continue
+
+        if record_comparer:
+            existing_record = curated_read_record_with_pid(
+                service_url=service_url,
+                collection=collection,
+                pid=record['pid'],
+                token=curator_token,
+                session=session,
+            )
+            if existing_record:
+                if record_comparer.is_equal(existing_record, record):
+                    console.print(f'skipping writing of record [green]{record["pid"]}[/green] because a matching record already exists')
+                    continue
 
         if dry_run:
             console.print(f'[DRY_RUN]:WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
@@ -654,10 +711,20 @@ def _post_change_set(
         author_id: str | None,
         pid: str | None,
         add_annotations: bool,
+        only_if_modifying: bool,
+        ignore_spec: str | None,
         dry_run: bool,
         session: Session,
 ):
     pid_file_name = _pid_to_filename(pid) if pid else None
+
+    record_comparer = None
+    if only_if_modifying:
+        record_comparer = RecordComparer(ignore_spec=ignore_spec)
+    else:
+        if ignore_spec:
+            console.print('[yellow]Warning[/yellow]: ignoring --ignore-spec because --only-if-modifying was not provided')
+
     for file_name in source:
 
         if pid_file_name and pid_file_name != file_name:
@@ -684,6 +751,19 @@ def _post_change_set(
         if class_name is None:
             console.print(f'[yellow]Warning[/yellow]: could not determine class of record [yellow]{record["pid"]}[/yellow], ignoring it.')
             continue
+
+        if record_comparer:
+            existing_record = curated_read_record_with_pid(
+                service_url=destination_service_url,
+                collection=destination_collection,
+                pid=record['pid'],
+                token=destination_token,
+                session=session,
+            )
+            if existing_record:
+                if record_comparer.is_equal(existing_record, record):
+                    console.print(f'skipping writing of record [green]{record["pid"]}[/green] because a matching record already exists')
+                    continue
 
         if dry_run:
             console.print(f'[DRY_RUN]:WRITE record [green]"{record["pid"]}"[/green] of class "{class_name}" to collection "{destination_collection}" on "{destination_service_url}"')
