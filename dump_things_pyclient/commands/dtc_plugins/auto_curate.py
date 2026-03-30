@@ -83,7 +83,7 @@ stl_info = False
          'are added to the respective records before posting them to the destination (--post-change-set and '
          '--create-change-set are mutually exclusive). If `--only-if-modifying` is provided, a record from the change '
          'will only be posted, if an "identical" record is not already in the destination. Here "identical" means that the '
-         'records are identical if the attributed defined in `--ignore-spec` are ignored.',
+         'records are identical if the attributed defined in `--jsonpath-spec` are ignored.',
     type=click.Path(
         exists=True,
         file_okay=False,
@@ -146,19 +146,21 @@ stl_info = False
     help='if provided a record will only be posted, if it does not yet exist '
          'in the destination, or if the posted record modifies the existing '
          'record (to ignore certain record entries, for example, `annotations`, '
-         'when comparing records, use the option --ignore-spec). NOTE: even if '
+         'when comparing records, use the option --jsonpath-spec). NOTE: even if '
          'a record is no posted, it will be removed from its inbox (unless '
          '`--keep-inboxes` is provided).',
     default=False,
     is_flag=True,
 )
 @click.option(
-    '--ignore-spec',
+    '--jsonpath-spec',
     metavar='IGNORE_SPEC',
-    help='define record-attributes, for example `annotations`, that should be '
-         'ignored when checking for existing records (for a description of the '
-         'specification syntax check the docstring of '
-         '`dump_things_pyclient.commands.dtc_plugins.common.record_comparer.RecordComparer`).',
+    help='a jsonpath-expression that defines record-attributes, that should be '
+         'ignored when checking for existing records. Every element that matches '
+         'the expression will be ignored when comparing records (for a '
+         'description of the specification syntax check the documentation of '
+         'https://pypi.org/project/jsonpath-ng/). For example, to ignore '
+         '`annotations` use `--jsonpath_spec "annotations"`.',
     default=None,
     is_flag=False,
 )
@@ -186,7 +188,7 @@ def cli(
         list_labels,
         list_records,
         only_if_modifying,
-        ignore_spec,
+        jsonpath_spec,
         dry_run,
 ):
     """Automatically move records from the incoming areas of the collection
@@ -224,7 +226,7 @@ def cli(
                 list_labels,
                 list_records,
                 only_if_modifying,
-                ignore_spec,
+                jsonpath_spec,
                 dry_run,
             )
         )
@@ -253,7 +255,7 @@ def auto_curate(
         list_labels,
         list_records,
         only_if_modifying,
-        ignore_spec,
+        jsonpath_spec,
         dry_run,
 ):
     curator_token = obj
@@ -415,7 +417,7 @@ def auto_curate(
                 pid=pid,
                 add_annotations=add_annotations,
                 only_if_modifying=only_if_modifying,
-                ignore_spec=ignore_spec,
+                jsonpath_spec=jsonpath_spec,
                 dry_run=dry_run,
                 session=session,
             )
@@ -436,7 +438,7 @@ def auto_curate(
                 pid=pid,
                 keep_inboxes=keep_inboxes,
                 only_if_modifying=only_if_modifying,
-                ignore_spec=ignore_spec,
+                jsonpath_spec=jsonpath_spec,
                 dry_run=dry_run,
                 session=session,
             )
@@ -464,17 +466,17 @@ def _curate_records(
         pid: str | None,
         keep_inboxes: bool,
         only_if_modifying: bool,
-        ignore_spec: str | None,
+        jsonpath_spec: str | None,
         dry_run: bool,
         session: Session,
 ) -> int:
 
     record_comparer = None
     if only_if_modifying:
-        record_comparer = RecordComparer(ignore_spec=ignore_spec)
+        record_comparer = RecordComparer(jsonpath_spec=jsonpath_spec)
     else:
-        if ignore_spec:
-            console.print('[yellow]Warning[/yellow]: ignoring --ignore-spec because --only-if-modifying was not provided')
+        if jsonpath_spec:
+            console.print('[yellow]Warning[/yellow]: ignoring --jsonpath-spec because --only-if-modifying was not provided')
 
     for record, _, _, _, _ in source:
         if pid:
@@ -712,7 +714,7 @@ def _post_change_set(
         pid: str | None,
         add_annotations: bool,
         only_if_modifying: bool,
-        ignore_spec: str | None,
+        jsonpath_spec: str | None,
         dry_run: bool,
         session: Session,
 ):
@@ -720,10 +722,10 @@ def _post_change_set(
 
     record_comparer = None
     if only_if_modifying:
-        record_comparer = RecordComparer(ignore_spec=ignore_spec)
+        record_comparer = RecordComparer(jsonpath_spec=jsonpath_spec)
     else:
-        if ignore_spec:
-            console.print('[yellow]Warning[/yellow]: ignoring --ignore-spec because --only-if-modifying was not provided')
+        if jsonpath_spec:
+            console.print('[yellow]Warning[/yellow]: ignoring --jsonpath-spec because --only-if-modifying was not provided')
 
     for file_name in source:
 

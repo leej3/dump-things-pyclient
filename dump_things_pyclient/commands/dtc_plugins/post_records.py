@@ -7,7 +7,6 @@ import rich_click as click
 from rich.console import Console
 from rich.progress import track
 
-from .common.record_comparer import RecordComparer
 from ...communicate import (
     HTTPError,
     curated_write_record,
@@ -15,6 +14,7 @@ from ...communicate import (
     get_session, curated_read_record_with_pid, incoming_read_record_with_pid,
 )
 from .common.prefix import de_prefix
+from .common.record_comparer import RecordComparer
 
 
 subcommand_name = 'post-records'
@@ -62,17 +62,19 @@ console = Console(file=sys.stderr)
          'posted, if it does not yet exist '
          'in the destination, or if the posted record modifies the existing '
          'record (to ignore certain record entries, for example, `annotations`, '
-         'when comparing records, use the option --ignore-spec).',
+         'when comparing records, use the option --jsonpath-spec).',
     default=False,
     is_flag=True,
 )
 @click.option(
-    '--ignore-spec',
+    '--jsonpath-spec',
     metavar='IGNORE_SPEC',
-    help='define record-attributes, for example `annotations`,  that should be '
-         'ignored when checking for existing records (for a description of the '
-         'specification syntax check the docstring of '
-         '`dump_things_pyclient.commands.dtc_plugins.common.record_comparer.RecordComparer`).',
+    help='a jsonpath-expression that defines record-attributes, that should be '
+         'ignored when checking for existing records. Every element that matches '
+         'the expression will be ignored when comparing records (for a '
+         'description of the specification syntax check the documentation of '
+         'https://pypi.org/project/jsonpath-ng/). For example, to ignore '
+         '`annotations` use `--jsonpath_spec "annotations"`.',
     default=None,
     is_flag=False,
 )
@@ -91,7 +93,7 @@ def cli(
         author_id,
         ignore_errors,
         only_if_modifying,
-        ignore_spec,
+        jsonpath_spec,
         dry_run,
 ):
     """Read records of class CLASS from standard input and store them in
@@ -128,7 +130,7 @@ def cli(
             author_id,
             ignore_errors,
             only_if_modifying,
-            ignore_spec,
+            jsonpath_spec,
             dry_run,
         )
     )
@@ -143,7 +145,7 @@ def post_records(
         author_id,
         ignore_errors,
         only_if_modifying,
-        ignore_spec,
+        jsonpath_spec,
         dry_run,
 ) -> int:
     token = obj
@@ -163,10 +165,10 @@ def post_records(
         if not curated:
             console.print('[yellow]Warning[/yellow]: ignoring --only-if-modifying because --curated was not provided')
         else:
-            record_comparer = RecordComparer(ignore_spec=ignore_spec)
+            record_comparer = RecordComparer(jsonpath_spec=jsonpath_spec)
     else:
-        if ignore_spec:
-            console.print('[yellow]Warning[/yellow]: ignoring --ignore-spec because --only-if-modifying was not provided')
+        if jsonpath_spec:
+            console.print('[yellow]Warning[/yellow]: ignoring --jsonpath-spec because --only-if-modifying was not provided')
 
     failed = []
     session = get_session()
