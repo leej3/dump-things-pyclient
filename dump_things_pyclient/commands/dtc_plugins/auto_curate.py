@@ -147,7 +147,7 @@ stl_info = False
          'in the destination, or if the posted record modifies the existing '
          'record (to ignore certain record entries, for example, `annotations`, '
          'when comparing records, use the option --jsonpath-spec). NOTE: even if '
-         'a record is no posted, it will be removed from its inbox (unless '
+         'a record is not posted, it will be removed from its inbox (unless '
          '`--keep-inboxes` is provided).',
     default=False,
     is_flag=True,
