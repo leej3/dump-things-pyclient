@@ -36,17 +36,19 @@ class RecordComparer:
             *,
             jsonpath_spec: str | None = None,
     ):
-        self.expr = parse(jsonpath_spec)
+        self.expr = None if jsonpath_spec is None else parse(jsonpath_spec)
 
     def is_equal(
             self,
             record_a: dict,
             record_b: dict,
     ) -> bool:
-        return self.expr.filter(
-            lambda _: True,
-            record_a,
-        ) == self.expr.filter(
-            lambda _: True,
-            record_b,
-        )
+        if self.expr:
+            return self.expr.filter(
+                lambda _: True,
+                record_a,
+            ) == self.expr.filter(
+                lambda _: True,
+                record_b,
+            )
+        return record_a == record_b
