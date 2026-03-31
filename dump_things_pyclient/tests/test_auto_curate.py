@@ -402,3 +402,101 @@ def test_keep_inboxes(dump_things_service, tmp_path_factory, create_changeset):
     ]
     for record in unique_records.values():
         assert record in cleaned_incoming_records
+
+
+def test_auto_curate_if_changes(dump_things_service, monkeypatch):
+    from dump_things_pyclient.commands.dtc_plugins.auto_curate import console
+
+    port, store = dump_things_service
+
+    print_calls = []
+    monkeypatch.setattr(
+        console,
+        'print',
+        lambda *args: print_calls.extend(args),
+    )
+
+    existing_record = {
+        "pid": f"test:auto_curate_if_changes",
+        "given_name": f"markus",
+        'schema_type': 'test:Person',
+        'annotations': {
+            'https://submitter.example.com': 'submitter_1',
+            'https://counter.example.com': '1',
+        },
+    }
+
+    new_record = {
+        k: v for k, v in existing_record.items() if k not in ('annotations',)
+    }
+    new_record['annotations'] = {
+        'https://submitter.example.com': 'submitter_2',
+        'https://counter.example.com': '2',
+    }
+
+    runner = CliRunner()
+
+    # Post the existing record directly into the curated area
+    result = runner.invoke(
+        cli,
+        [
+            '--token=token-curator',
+            'post-records',
+            '--curated',
+            f'http://127.0.0.1:{port}', 'collection_1', '*',
+        ],
+        input=json.dumps(existing_record, ensure_ascii=False)
+    )
+    assert result.exit_code == 0
+    print_calls = []
+
+    # Post the new record to the users inbox
+    result = runner.invoke(
+        cli,
+        [
+            '--token=user_1',
+            'post-records',
+            f'http://127.0.0.1:{port}', 'collection_1', '*',
+        ],
+        input=json.dumps(new_record, ensure_ascii=False)
+    )
+    assert result.exit_code == 0
+    print_calls = []
+
+    # Try to auto-curate the new record with `--only-if-modifying`, ignoring
+    # `annotations`. This should not post the record to the curated area, but
+    # emit a message that the record was not posted
+    result = runner.invoke(
+        cli,
+        [
+            '--token=token-curator',
+            'auto-curate',
+            '--include', 'test_user_1',
+            '--only-if-modifying',
+            '--jsonpath-spec', 'annotations',
+            '--keep-inboxes',
+            f'http://127.0.0.1:{port}', 'collection_1',
+        ],
+        input=json.dumps(new_record, ensure_ascii=False)
+    )
+    assert result.exit_code == 0
+    assert 'skipping writing of record [green]test:auto_curate_if_changes[/green] because a matching record already exists' in print_calls
+    print_calls = []
+
+    # Try to post the new record with `--only-if-modifying`, that should post
+    # the record to curated, because the annotations are different from the
+    # existing record.
+    result = runner.invoke(
+        cli,
+        [
+            '--token=token-curator',
+            'auto-curate',
+            '--include', 'test_user_1',
+            '--only-if-modifying',
+            '--keep-inboxes',
+            f'http://127.0.0.1:{port}', 'collection_1',
+        ],
+        input=json.dumps(new_record, ensure_ascii=False)
+    )
+    assert result.exit_code == 0
+    assert 'skipping writing of record [green]test:auto_curate_if_changes[/green] because a matching record already exists' not in print_calls

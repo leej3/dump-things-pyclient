@@ -221,3 +221,81 @@ def test_dtc_post_record_any_class(dump_things_service):
     )
 
     assert all(r in cleaned_disk_record for r in document_records)
+
+
+def test_dtc_post_records_if_changes(dump_things_service, monkeypatch):
+    from dump_things_pyclient.commands.dtc_plugins.post_records import console
+
+    port, store = dump_things_service
+
+    print_calls = []
+    monkeypatch.setattr(
+        console,
+        'print',
+        lambda *args: print_calls.extend(args),
+    )
+
+    existing_record = {
+        "pid": f"test:post_records_if_changes",
+        "given_name": f"klaus",
+        'schema_type': 'test:Person',
+        'annotations': {
+            'https://submitter.example.com': 'submitter_1',
+            'https://counter.example.com': '1',
+        },
+    }
+
+    new_record = {
+        k: v for k, v in existing_record.items() if k not in ('annotations',)
+    }
+    new_record['annotations'] = {
+        'https://submitter.example.com': 'submitter_2',
+        'https://counter.example.com': '2',
+    }
+
+    runner = CliRunner()
+    result = runner.invoke(
+        cli,
+        [
+            '--token=token-curator',
+            'post-records',
+            '--curated',
+            f'http://127.0.0.1:{port}', 'collection_1', '*',
+        ],
+        input=json.dumps(existing_record, ensure_ascii=False)
+    )
+    assert result.exit_code == 0
+    print_calls = []
+
+    # Try to post an identical record with `--only-if-modifying`
+    result = runner.invoke(
+        cli,
+        [
+            '--token=token-curator',
+            'post-records',
+            '--curated',
+            '--only-if-modifying',
+            f'http://127.0.0.1:{port}', 'collection_1', '*',
+        ],
+        input=json.dumps(new_record, ensure_ascii=False)
+    )
+    assert result.exit_code == 0
+    assert 'skipping writing of record [green]test:post_records_if_changes[/green] because a matching record already exists' not in print_calls
+    print_calls = []
+
+    # Try to post the new record with `--only-if-mddifying`, ignoring
+    # `annotations`.
+    result = runner.invoke(
+        cli,
+        [
+            '--token=token-curator',
+            'post-records',
+            '--curated',
+            '--only-if-modifying',
+            '--jsonpath-spec', 'annotations',
+            f'http://127.0.0.1:{port}', 'collection_1', '*',
+        ],
+        input=json.dumps(new_record, ensure_ascii=False)
+    )
+    assert result.exit_code == 0
+    assert 'skipping writing of record [green]test:post_records_if_changes[/green] because a matching record already exists' in print_calls
