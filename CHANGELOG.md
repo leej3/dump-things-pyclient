@@ -1,8 +1,20 @@
+# 0.2.17 (2026-03-31)
+
+# New features
+
+- Add `--only-if-modifying`-option to `dtc` subcommands `post-records`, and
+  `auto-curate`. If this flag is provided, a record will only be store in
+  curated areas, if a matching records does not already exist. If
+  `--jsonpath-spec JSONPATH_SPEC` is provided two records match if they are
+  identical after all elements that match `JSONPATH_SPEC` are removed. If
+  `--jsonpath-spec` is not povided, two records match if they are identical.
+
+
 # 0.2.16 (2026-03-24)
 
 # New features
 
-- Add `--keep-inboxes`-option to `dtc` subcommands `auto-curate`. If this flag 
+- Add `--keep-inboxes`-option to `dtc` subcommand `auto-curate`. If this flag 
   is provided, inboxes will not be deleted on `auto-curate` (this is independent
   from the curation destination, i.e., inboxes will be kept whether
   `--create-change-set` is defined or not).
