@@ -173,9 +173,6 @@ def get_records(
 ) -> int:
     token = obj
 
-    if token is None:
-        console.print(f'[yellow]Warning[/yellow]: no token provided')
-
     if incoming and curated:
         console.print('[red]Error[/red]: -i/--incoming and -c/--curated are mutually exclusive')
         return 1
