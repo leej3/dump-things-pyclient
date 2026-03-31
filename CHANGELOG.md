@@ -1,6 +1,6 @@
 # 0.2.17 (2026-03-31)
 
-# New features
+## New features
 
 - Add `--only-if-modifying`-option to `dtc` subcommands `post-records`, and
   `auto-curate`. If this flag is provided, a record will only be store in
@@ -9,10 +9,15 @@
   identical after all elements that match `JSONPATH_SPEC` are removed. If
   `--jsonpath-spec` is not povided, two records match if they are identical.
 
+## Improvements
+
+- Remove unnecessary `no token provided` warning from `dtc` subcommand 
+  `get-records`.
+
 
 # 0.2.16 (2026-03-24)
 
-# New features
+## New features
 
 - Add `--keep-inboxes`-option to `dtc` subcommand `auto-curate`. If this flag 
   is provided, inboxes will not be deleted on `auto-curate` (this is independent
@@ -22,7 +27,7 @@
 
 # 0.2.15 (2026-03-23)
 
-# New features
+## New features
 
 - Add `--author-id`-option to `dtc` subcommands `auto-curate` and `post-records`.
 
