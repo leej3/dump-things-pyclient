@@ -1,3 +1,10 @@
+# 0.2.18 (2026-06-16)
+
+# Improvements
+
+- Warn about unknown labels in `--include` and `--exclude` options of `dtc auto-curate`.
+
+
 # 0.2.17 (2026-03-31)
 
 ## New features
