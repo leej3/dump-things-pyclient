@@ -332,7 +332,9 @@ def auto_curate(
             session=session,
         )
 
+    processed_labels = set()
     for label in all_labels:
+        processed_labels.add(label)
         if include and label not in include:
             logger.debug('ignoring non-included incoming label: %s', label)
             continue
@@ -444,6 +446,14 @@ def auto_curate(
             )
             if result != 0:
                 return result
+
+    for label_set, option_name in ((set(include), 'include'), (set(exclude), 'exclude')):
+        unknown_labels = label_set - processed_labels
+        if unknown_labels:
+            console.print(
+                f'[yellow]Warning[/yellow]: non-existing labels in --{option_name}: '
+                + ', '.join(f'"{label}"' for label in unknown_labels)
+            )
 
     if create_change_set:
         click.echo(str(create_change_set))
