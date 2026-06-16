@@ -7,7 +7,7 @@
   curated areas, if a matching records does not already exist. If
   `--jsonpath-spec JSONPATH_SPEC` is provided two records match if they are
   identical after all elements that match `JSONPATH_SPEC` are removed. If
-  `--jsonpath-spec` is not povided, two records match if they are identical.
+  `--jsonpath-spec` is not provided, two records match if they are identical.
 
 ## Improvements
 
