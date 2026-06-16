@@ -1,3 +1,10 @@
+# 0.2.18 (2026-06-16)
+
+# Improvements
+
+- Warn about unknown labels in `--include` and `--exclude` options of `dtc auto-curate`.
+
+
 # 0.2.17 (2026-03-31)
 
 ## New features
@@ -7,7 +14,7 @@
   curated areas, if a matching records does not already exist. If
   `--jsonpath-spec JSONPATH_SPEC` is provided two records match if they are
   identical after all elements that match `JSONPATH_SPEC` are removed. If
-  `--jsonpath-spec` is not povided, two records match if they are identical.
+  `--jsonpath-spec` is not provided, two records match if they are identical.
 
 ## Improvements
 
