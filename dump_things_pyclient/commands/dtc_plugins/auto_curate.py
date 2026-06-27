@@ -743,8 +743,8 @@ def _post_change_set(
             logger.debug('ignoring file with non-matching pid: %s', pid_file_name)
             continue
 
+        record_file = post_change_set / 'records' / label / file_name
         try:
-            record_file = post_change_set / 'records' / label / file_name
             record = json.loads(record_file.read_text())
         except json.JSONDecodeError as jde:
             console.print(f'[yellow]Warning[/yellow]: JSON error: {jde} at [yellow]{record_file}[/yellow], ignoring it.')
