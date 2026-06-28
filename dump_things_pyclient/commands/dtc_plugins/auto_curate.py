@@ -100,7 +100,7 @@ stl_info = False
 )
 @click.option(
     '--keep-inboxes',
-    help='do not remove records from inbox when auto-curating them. By default `auto-curate` (with and without `--create-change-set`) '
+    help='do not remove records from inboxes when auto-curating them. By default `auto-curate` (with and without `--create-change-set`) '
          'removes records from the processed inboxes. This flag prevents this removal.',
     default=False,
     is_flag=True,
