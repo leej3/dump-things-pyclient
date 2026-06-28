@@ -49,7 +49,7 @@ tokens:
         mode: WRITE_COLLECTION
         incoming_label: test_user_1
   user_2:
-    user_id: test_user_1
+    user_id: test_user_2
     collections:
       collection_1:
         mode: WRITE_COLLECTION

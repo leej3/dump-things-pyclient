@@ -20,7 +20,7 @@ ttl = [
     "dump-things-service>=5.6.1",
 ]
 tests = [
-    "dump-things-service>=5.6.1",
+    "dump-things-service>=6.2.2",
     "pytest>=9.0.1",
 ]
 
