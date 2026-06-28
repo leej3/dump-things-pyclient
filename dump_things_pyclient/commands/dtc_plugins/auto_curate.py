@@ -35,7 +35,7 @@ console = Console(file=sys.stderr)
 stl_info = False
 
 
-@click.command(short_help='Move records from inbox to curate area of a collection')
+@click.command(short_help='Move records from inboxes to the curated area of a collection')
 @click.pass_obj
 @click.argument(
     'service_url',
@@ -44,6 +44,11 @@ stl_info = False
 @click.argument(
     'collection',
     metavar='COLLECTION',
+)
+@click.argument(
+    'inbox',
+    metavar='INBOX*',
+    nargs=-1,
 )
 @click.option(
     '--destination-service-url',
@@ -118,18 +123,6 @@ stl_info = False
     help='if provided, process only records that match the given PIDs. NOTE: matching does not involve CURIE-resolution',
 )
 @click.option(
-    '--exclude', '-e',
-    metavar='INBOX_LABEL',
-    help='exclude an inbox on the source collection (repeatable)',
-    multiple=True,
-)
-@click.option(
-    '--include', '-i',
-    metavar='INBOX_LABEL',
-    help='process only the given inbox, all other inboxes are ignored (repeatable, -e/--exclude is applied after inclusion)',
-    multiple=True,
-)
-@click.option(
     '--list-labels', '-l',
     help='list the inbox labels of the given source collection, do not perform any curation',
     default=False,
@@ -137,7 +130,7 @@ stl_info = False
 )
 @click.option(
     '--list-records', '-r',
-    help='list records in the inboxes of the given source collection, do not perform any curation',
+    help='list records in the given inboxes, do not perform any curation',
     default=False,
     is_flag=True,
 )
@@ -174,6 +167,7 @@ def cli(
         obj,
         service_url,
         collection,
+        inbox,
         destination_service_url,
         destination_collection,
         destination_token,
@@ -183,18 +177,16 @@ def cli(
         add_annotations,
         author_id,
         pid,
-        exclude,
-        include,
         list_labels,
         list_records,
         only_if_modifying,
         jsonpath_spec,
         dry_run,
 ):
-    """Automatically move records from the incoming areas of the collection
-    COLLECTION in the service SERVICE_URL to the curated area of the same
-    collection, or to the curated area of another collection, possibly on
-    another service.
+    """Automatically move records from the incoming area INBOX of the
+    collection COLLECTION in the service SERVICE_URL to the curated area of the
+    same collection, or to the curated area of another collection, possibly on
+    another service. It is possible to specify multiple inboxes.
 
     `auto-curate` can create change sets that reflect what changes would be
     applied to the destination, if records in inboxes were posted to the
@@ -212,6 +204,7 @@ def cli(
                 obj,
                 service_url,
                 collection,
+                inbox,
                 destination_service_url,
                 destination_collection,
                 destination_token,
@@ -221,8 +214,6 @@ def cli(
                 add_annotations,
                 author_id,
                 pid,
-                exclude,
-                include,
                 list_labels,
                 list_records,
                 only_if_modifying,
@@ -241,6 +232,7 @@ def auto_curate(
         obj,
         service_url,
         collection,
+        inbox,
         destination_service_url,
         destination_collection,
         destination_token,
@@ -250,8 +242,6 @@ def auto_curate(
         add_annotations,
         author_id,
         pid,
-        exclude,
-        include,
         list_labels,
         list_records,
         only_if_modifying,
@@ -332,128 +322,122 @@ def auto_curate(
             session=session,
         )
 
-    processed_labels = set()
-    for label in all_labels:
-        processed_labels.add(label)
-        if include and label not in include:
-            logger.debug('ignoring non-included incoming label: %s', label)
-            continue
+    if list_labels:
+        output.extend(all_labels)
+        if inbox:
+            console.print(f'[yellow]Warning[/yellow]: `INBOX*` argument ignored because `-l/--list-labels` is provided: {inbox}')
 
-        if label in exclude:
-            logger.debug('ignoring excluded incoming label: %s', label)
-            continue
+    else:
 
-        if list_labels:
-            output.append(label)
-            continue
+        if not inbox:
+            console.print(f'[yellow]Warning[/yellow]: no `INBOX*` argument provided, no operation will be performed')
 
-        # Get the records from the service, or from a change set that should
-        # be posted.
-        if post_change_set:
-            record_source = _get_change_set_records(post_change_set, label)
-            final_record_source = track(
-                record_source,
-                description=f'processing [green]{label}[/green]',
-                total=len(record_source),
-                console=console,
-            )
+        for label in inbox:
+            if label not in all_labels:
+                if post_change_set:
+                    console.print(f'[yellow]Warning[/yellow]: inbox `{label}` not in change set.')
+                else:
+                    console.print(f'[yellow]Warning[/yellow]: inbox `{label}` not in collection.')
 
-        else:
-            record_source = incoming_read_records(
-                service_url=service_url,
-                collection=collection,
-                label=label,
-                token=obj,
-                session=session,
-            )
+            # Get the records from the service, or from a change set that should
+            # be posted.
+            if post_change_set:
+                record_source = _get_change_set_records(post_change_set, label)
+                final_record_source = track(
+                    record_source,
+                    description=f'processing [green]{label}[/green]',
+                    total=len(record_source),
+                    console=console,
+                )
 
-            # Get the first entry to find the total number of records in the
-            # incoming area `label`.
-            try:
-                first_record, _, _, _, total = next(record_source)
-            except StopIteration:
-                console.print(f'no records in incoming area [green]{label}[/green], skipping it')
+            else:
+                record_source = incoming_read_records(
+                    service_url=service_url,
+                    collection=collection,
+                    label=label,
+                    token=obj,
+                    session=session,
+                )
+
+                # Get the first entry to find the total number of records in the
+                # incoming area `label`.
+                try:
+                    first_record, _, _, _, total = next(record_source)
+                except StopIteration:
+                    console.print(f'no records in incoming area [green]{label}[/green], skipping it')
+                    continue
+
+                # Create a source that returns the first entry, all remaining entries,
+                # and tracks progress.
+                final_record_source = track(
+                    chain(
+                        [(first_record, None, None, None, None)],
+                        cast(Iterable, record_source),
+                    ),
+                    description=f'processing [green]{label}[/green]',
+                    total=total,
+                    console=console,
+                )
+
+            if create_change_set:
+                result = _update_change_set(
+                    source=final_record_source,
+                    change_set=create_change_set,
+                    label=label,
+                    destination_service_url=destination_service_url,
+                    destination_collection=destination_collection,
+                    destination_token=destination_token,
+                    pid=pid,
+                    keep_inboxes=keep_inboxes,
+                    dry_run=dry_run,
+                    session=session,
+                )
+                if result != 0:
+                    return result
+
+            elif list_records:
+                output[label] = [record for record, _, _, _, _, in final_record_source]
                 continue
 
-            # Create a source that returns the first entry, all remaining entries,
-            # and tracks progress.
-            final_record_source = track(
-                chain(
-                    [(first_record, None, None, None, None)],
-                    cast(Iterable, record_source),
-                ),
-                description=f'processing [green]{label}[/green]',
-                total=total,
-                console=console,
-            )
+            elif post_change_set:
+                result = _post_change_set(
+                    final_record_source,
+                    post_change_set=post_change_set,
+                    label=label,
+                    destination_service_url=destination_service_url,
+                    destination_collection=destination_collection,
+                    destination_token=destination_token,
+                    author_id=author_id,
+                    pid=pid,
+                    add_annotations=add_annotations,
+                    only_if_modifying=only_if_modifying,
+                    jsonpath_spec=jsonpath_spec,
+                    dry_run=dry_run,
+                    session=session,
+                )
+                if result != 0:
+                    return result
 
-        if create_change_set:
-            result = _update_change_set(
-                source=final_record_source,
-                change_set=create_change_set,
-                label=label,
-                destination_service_url=destination_service_url,
-                destination_collection=destination_collection,
-                destination_token=destination_token,
-                pid=pid,
-                keep_inboxes=keep_inboxes,
-                dry_run=dry_run,
-                session=session,
-            )
-            if result != 0:
-                return result
-
-        elif list_records:
-            output[label] = [record for record, _, _, _, _, in final_record_source]
-            continue
-
-        elif post_change_set:
-            result = _post_change_set(
-                final_record_source,
-                post_change_set=post_change_set,
-                label=label,
-                destination_service_url=destination_service_url,
-                destination_collection=destination_collection,
-                destination_token=destination_token,
-                author_id=author_id,
-                pid=pid,
-                add_annotations=add_annotations,
-                only_if_modifying=only_if_modifying,
-                jsonpath_spec=jsonpath_spec,
-                dry_run=dry_run,
-                session=session,
-            )
-            if result != 0:
-                return result
-
-        else:
-            result = _curate_records(
-                final_record_source,
-                service_url=service_url,
-                collection=collection,
-                label=label,
-                curator_token=curator_token,
-                destination_service_url=destination_service_url,
-                destination_collection=destination_collection,
-                destination_token=destination_token,
-                author_id=author_id,
-                pid=pid,
-                keep_inboxes=keep_inboxes,
-                only_if_modifying=only_if_modifying,
-                jsonpath_spec=jsonpath_spec,
-                dry_run=dry_run,
-                session=session,
-            )
-            if result != 0:
-                return result
-
-    for label_set, option_name in ((set(include), 'include'), (set(exclude), 'exclude')):
-        unknown_labels = label_set - processed_labels
-        if unknown_labels:
-            console.print(
-                f'[yellow]Warning[/yellow]: non-existing labels in --{option_name}: '
-                + ', '.join(f'"{label}"' for label in unknown_labels)
-            )
+            else:
+                result = _curate_records(
+                    final_record_source,
+                    service_url=service_url,
+                    collection=collection,
+                    label=label,
+                    curator_token=curator_token,
+                    destination_service_url=destination_service_url,
+                    destination_collection=destination_collection,
+                    destination_token=destination_token,
+                    author_id=author_id,
+                    pid=pid,
+                    keep_inboxes=keep_inboxes,
+                    only_if_modifying=only_if_modifying,
+                    jsonpath_spec=jsonpath_spec,
+                    dry_run=dry_run,
+                    session=session,
+                )
+                if result != 0:
+                    return result
 
     if create_change_set:
         click.echo(str(create_change_set))
