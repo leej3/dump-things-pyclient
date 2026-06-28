@@ -1,6 +1,19 @@
+# 0.3.0 (2026-06-26)
+
+## New features
+
+- Change the default behavior of `dtc auto-curate` from "curating all inboxes 
+  that can be found on a server" to "curate inboxes that are given as argument".
+  This update fixes issue #45
+
+- Remove options `--include` and `--exclude` from `dtc auto-curate`. Those
+  options are no longer necessary, because the inboxes to be curated are now
+  given as arguments to `dtc auto-curate`.
+
+
 # 0.2.18 (2026-06-16)
 
-# Improvements
+## Improvements
 
 - Warn about unknown labels in `--include` and `--exclude` options of `dtc auto-curate`.
 

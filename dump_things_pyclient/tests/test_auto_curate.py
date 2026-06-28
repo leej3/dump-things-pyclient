@@ -64,7 +64,7 @@ def test_auto_curate_basic_end_to_end(dump_things_service):
     # Perform auto-curation
     result = runner.invoke(
         cli,
-        ['--token=token-curator', 'auto-curate', '-i', 'test_user_1', f'http://127.0.0.1:{port}', 'collection_1'],
+        ['--token=token-curator', 'auto-curate', f'http://127.0.0.1:{port}', 'collection_1', 'test_user_1'],
     )
     assert result.exit_code == 0, 'dtc auto-curate failed'
 
@@ -110,7 +110,7 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
     # Perform auto-curation
     result = runner.invoke(
         cli,
-        ['--token=token-curator', 'auto-curate', '-i', 'test_user_1', f'http://127.0.0.1:{port}', 'collection_1'],
+        ['--token=token-curator', 'auto-curate', f'http://127.0.0.1:{port}', 'collection_1', 'test_user_1'],
     )
     assert result.exit_code == 0, 'dtc auto-curate failed'
 
@@ -151,8 +151,8 @@ def test_auto_curate_create_change_set_end_to_end(dump_things_service, tmp_path_
             '--token=token-curator',
             'auto-curate',
             '--create-change-set', str(change_set_dir),
-            '-i', 'test_user_1',
             f'http://127.0.0.1:{port}', 'collection_1',
+            'test_user_1'
         ],
     )
     assert result.exit_code == 0, 'dtc auto-curate --create-change-set failed'
@@ -224,8 +224,8 @@ def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_fa
                 '--token=token-curator',
                 'auto-curate',
                 '--create-change-set', str(change_set_dir),
-                '-i', 'test_user_1',
                 f'http://127.0.0.1:{port}', 'collection_1',
+                'test_user_1',
             ],
         )
         assert result.exit_code == 0, 'dtc auto-curate --create-change-set failed'
@@ -238,6 +238,7 @@ def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_fa
                 'auto-curate',
                 '--post-change-set', str(change_set_dir),
                 f'http://127.0.0.1:{port}', 'collection_1',
+                'test_user_1',
             ],
         )
         assert result.exit_code == 0, 'dtc auto-curate --post-change-set failed'
@@ -272,6 +273,7 @@ def test_auto_curate_post_change_set_end_to_end(dump_things_service, tmp_path_fa
                 '--post-change-set', str(change_set_dir),
                 '--add-annotations',
                 f'http://127.0.0.1:{port}', 'collection_1',
+                'test_user_1',
             ],
         )
         assert result.exit_code == 0, 'dtc auto-curate --post-change-set --add-annotations failed'
@@ -328,9 +330,9 @@ def test_auto_curate_create_changeset_opt_in_end_to_end(dump_things_service, tmp
     # the curated area.
     runner = CliRunner()
 
-    for path, opt_in, expected_paths in (
-            (change_set_dir_single, None, {'test_user_1', 'test_user_2'}),
-            (change_set_dir_both, 'test_user_1', {'test_user_1'}),
+    for path, inboxes, expected_paths in (
+            (change_set_dir_single, ['test_user_1', 'test_user_2'], {'test_user_1', 'test_user_2'}),
+            (change_set_dir_both, ['test_user_1'], {'test_user_1'}),
     ):
         for token in ('user_1', 'user_2'):
             result = runner.invoke(
@@ -346,14 +348,12 @@ def test_auto_curate_create_changeset_opt_in_end_to_end(dump_things_service, tmp
         result = runner.invoke(
             cli,
             [
-                     '--token=token-curator', 'auto-curate',
-            ] + (
-                ['-i', opt_in] if opt_in else []
-            ) + [
+                '--token=token-curator', 'auto-curate',
                 '--create-change-set', str(path),
                 f'http://127.0.0.1:{port}', 'collection_1',
-            ],
+            ] + inboxes,
         )
+        assert result.exit_code == 0, f'dtc auto-curate failed: {result.stderr}'
 
         # Check that the change set contains the expected directories.
         change_set_paths = set(
@@ -471,11 +471,11 @@ def test_auto_curate_if_changes(dump_things_service, monkeypatch):
         [
             '--token=token-curator',
             'auto-curate',
-            '--include', 'test_user_1',
             '--only-if-modifying',
             '--jsonpath-spec', 'annotations',
             '--keep-inboxes',
             f'http://127.0.0.1:{port}', 'collection_1',
+            'test_user_1',
         ],
         input=json.dumps(new_record, ensure_ascii=False)
     )
@@ -491,10 +491,10 @@ def test_auto_curate_if_changes(dump_things_service, monkeypatch):
         [
             '--token=token-curator',
             'auto-curate',
-            '--include', 'test_user_1',
             '--only-if-modifying',
             '--keep-inboxes',
             f'http://127.0.0.1:{port}', 'collection_1',
+            'test_user_1',
         ],
         input=json.dumps(new_record, ensure_ascii=False)
     )
