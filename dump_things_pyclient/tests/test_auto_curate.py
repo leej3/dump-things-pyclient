@@ -37,7 +37,6 @@ def _create_unique_records(offset: int, count: int) -> dict[int, dict]:
 def test_auto_curate_basic_end_to_end(dump_things_service):
     port, store = dump_things_service
 
-
     new_records = tuple(_create_unique_records(10000, 5).values())
 
     # Add records to inbox
@@ -85,6 +84,64 @@ def test_auto_curate_basic_end_to_end(dump_things_service):
         )
     )
     for record in new_records:
+        assert record in stored_curated_records
+
+
+def test_auto_curate_all_end_to_end(dump_things_service):
+    port, store = dump_things_service
+
+    new_records_1 = tuple(_create_unique_records(10000, 5).values())
+    new_records_2 = tuple(_create_unique_records(10000, 5).values())
+
+    # Add records to inbox
+    runner = CliRunner()
+    for token, user_records in (
+            ('user_1', new_records_1),
+            ('user_2', new_records_2),
+    ):
+        result = runner.invoke(
+            cli,
+            [f'--token={token}', 'post-records', f'http://127.0.0.1:{port}', 'collection_1', 'Person'],
+            input='\n'.join(
+                json.dumps(record, ensure_ascii=False) for record in user_records
+            ) + '\n'
+        )
+        assert result.exit_code == 0, f'dtc post-records with token {token} failed'
+
+    # Ensure that the records do not yet exist in the curated area
+    stored_curated_records = tuple(
+        map(
+            lambda e: e[2],
+            read_records_from_store(store, class_name='Person', remove_keys=['annotations'])
+        )
+    )
+    for record in new_records_1 + new_records_2:
+        assert record not in stored_curated_records, 'record already exists, possibly a random number collision'
+
+    # Perform auto-curation with `--all`
+    result = runner.invoke(
+        cli,
+        ['--token=token-curator', 'auto-curate', f'http://127.0.0.1:{port}', 'collection_1', '--all'],
+    )
+    assert result.exit_code == 0, 'dtc auto-curate --all failed'
+
+    # Check that all inboxes are empty
+    stored_inbox_records = tuple(
+        map(
+            lambda e: e[2],
+            read_records_from_store(store, incoming='*')
+        )
+    )
+    assert stored_inbox_records == tuple(), f'Inbox not clean after auto-curation: {stored_inbox_records}'
+
+    # Check that the records are in the curated area
+    stored_curated_records = tuple(
+        map(
+            lambda e: e[2],
+            read_records_from_store(store, class_name='Person', remove_keys=['annotations'])
+        )
+    )
+    for record in new_records_1 + new_records_2:
         assert record in stored_curated_records
 
 

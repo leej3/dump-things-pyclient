@@ -51,6 +51,11 @@ stl_info = False
     nargs=-1,
 )
 @click.option(
+    '--all', '-a',
+    is_flag=True,
+    help='process all inboxes thang can be found on the server',
+)
+@click.option(
     '--destination-service-url',
     metavar='DEST_SERVICE_URL',
     help='select a different dump-thing-service, i.e. not SERVICE_URL, as destination for auto-curated records (the default is SERVICE_URL)',
@@ -168,6 +173,7 @@ def cli(
         service_url,
         collection,
         inbox,
+        all,
         destination_service_url,
         destination_collection,
         destination_token,
@@ -205,6 +211,7 @@ def cli(
                 service_url,
                 collection,
                 inbox,
+                all,
                 destination_service_url,
                 destination_collection,
                 destination_token,
@@ -233,6 +240,7 @@ def auto_curate(
         service_url,
         collection,
         inbox,
+        all,
         destination_service_url,
         destination_collection,
         destination_token,
@@ -315,11 +323,13 @@ def auto_curate(
     if post_change_set:
         all_labels = _get_change_set_labels(post_change_set)
     else:
-        all_labels = incoming_read_labels(
-            service_url=service_url,
-            collection=collection,
-            token=obj,
-            session=session,
+        all_labels = tuple(
+            incoming_read_labels(
+                service_url=service_url,
+                collection=collection,
+                token=obj,
+                session=session,
+            )
         )
 
     if list_labels:
@@ -329,8 +339,14 @@ def auto_curate(
 
     else:
 
-        if not inbox:
-            console.print(f'[yellow]Warning[/yellow]: no `INBOX*` argument provided, no operation will be performed')
+        if all:
+            if inbox:
+                console.print(f'[yellow]Warning[/yellow]: `--all/-a` option ignored because `INBOX*` argument provided')
+            else:
+                inbox = all_labels
+        else:
+            if not inbox:
+                console.print(f'[yellow]Warning[/yellow]: no `INBOX*` argument provided, no operation will be performed')
 
         for label in inbox:
             if label not in all_labels:

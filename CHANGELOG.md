@@ -6,9 +6,14 @@
   that can be found on a server" to "curate inboxes that are given as argument".
   This update fixes issue #45
 
+- Add option `--all` to operate on all inboxes that can be found on a server.
+
+## Incompatible changes
+
 - Remove options `--include` and `--exclude` from `dtc auto-curate`. Those
   options are no longer necessary, because the inboxes to be curated are now
   given as arguments to `dtc auto-curate`.
+
 
 
 # 0.2.18 (2026-06-16)
